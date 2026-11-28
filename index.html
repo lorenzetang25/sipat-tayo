@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPAT TAYO</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- HEADER + NAVIGATION -->
+  <header class="site-header">
+    <div class="logo">SIPAT <span>TAYO</span> 🏀</div>
+    <nav class="nav">
+      <button class="nav-link active" data-section="home">Home</button>
+      <button class="nav-link" data-section="players">Players</button>
+      <button class="nav-link" data-section="standings">Standings</button>
+      <button class="nav-link" data-section="bracket">Playoffs</button>
+    </nav>
+  </header>
+
+  <!-- LEAGUE SELECTOR (buttons are created by app.js) -->
+  <div class="league-bar">
+    <span class="league-label">Select League:</span>
+    <div id="league-buttons"></div>
+  </div>
+
+  <main class="container">
+
+    <!-- HOME -->
+    <section id="home" class="section active">
+      <div class="hero">
+        <h1>Basketball Stats, Standings, and Playoffs</h1>
+        <p>Pick a league, check player numbers, see who leads the standings, and follow the playoff bracket.</p>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <h3>Leagues</h3>
+          <p class="big-number" id="count-leagues">0</p>
+        </div>
+        <div class="card">
+          <h3>Teams</h3>
+          <p class="big-number" id="count-teams">0</p>
+        </div>
+        <div class="card">
+          <h3>Players</h3>
+          <p class="big-number" id="count-players">0</p>
+        </div>
+      </div>
+
+      <h2 class="section-title">Quick Links</h2>
+      <div class="cards">
+        <button class="card link-card" data-section="players">
+          <h3>Player Statistics</h3>
+          <p>Search, filter, and sort players.</p>
+        </button>
+        <button class="card link-card" data-section="standings">
+          <h3>Team Standings</h3>
+          <p>See wins, losses, and rankings.</p>
+        </button>
+        <button class="card link-card" data-section="bracket">
+          <h3>Playoff Bracket</h3>
+          <p>Follow the road to the championship.</p>
+        </button>
+      </div>
+
+      <!-- SELECTED LEAGUE OVERVIEW -->
+      <h2 class="section-title" id="league-title">League Overview</h2>
+      <div class="cards">
+        <div class="panel">
+          <h3>Teams</h3>
+          <ul class="plain-list" id="league-teams"></ul>
+        </div>
+        <div class="panel">
+          <h3>Players</h3>
+          <ul class="plain-list" id="league-players"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYERS -->
+    <section id="players" class="section">
+      <h2 class="section-title" id="players-title">Player Statistics</h2>
+
+      <div class="controls">
+        <div class="control">
+          <label for="player-search">Search player</label>
+          <input type="text" id="player-search" placeholder="Type a name...">
+        </div>
+        <div class="control">
+          <label for="team-filter">Team</label>
+          <select id="team-filter"></select>
+        </div>
+        <div class="control">
+          <label for="sort-by">Sort by</label>
+          <select id="sort-by">
+            <option value="points">Points (high to low)</option>
+            <option value="rebounds">Rebounds (high to low)</option>
+            <option value="assists">Assists (high to low)</option>
+            <option value="name">Name (A to Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="muted" id="player-count"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Team</th>
+              <th>PTS</th>
+              <th>REB</th>
+              <th>AST</th>
+            </tr>
+          </thead>
+          <tbody id="players-body"></tbody>
+        </table>
+      </div>
+      <p class="muted">PTS = points, REB = rebounds, AST = assists (per game). Sample data.</p>
+    </section>
+
+    <!-- STANDINGS -->
+    <section id="standings" class="section">
+      <h2 class="section-title" id="standings-title">Team Standings</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">Rank</th>
+              <th>Team</th>
+              <th class="num">W</th>
+              <th class="num">L</th>
+              <th class="num">Win %</th>
+            </tr>
+          </thead>
+          <tbody id="standings-body"></tbody>
+        </table>
+      </div>
+      <p class="muted">W = wins, L = losses. Win % = wins &divide; (wins + losses). Teams are ranked by Win %. Sample data.</p>
+    </section>
+
+    <!-- BRACKET -->
+    <section id="bracket" class="section">
+      <h2 class="section-title" id="bracket-title">Playoff Bracket</h2>
+      <div class="bracket" id="bracket-area"></div>
+      <p class="muted">Seeds come from the standings: 1 vs 4 and 2 vs 3. Scores are sample data. The team with the higher score advances.</p>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <p>SIPAT TAYO &copy; 2026 | School project using sample data, not real NBA data.</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
