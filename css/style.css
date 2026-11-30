@@ -517,6 +517,45 @@ tr.leader td:first-child {
   margin: 4px 0 0;
 }
 
+/* ---------- Game Details ---------- */
+.game-matchup,
+.match {
+  position: relative;
+}
+
+.game-details-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.game-scoreboard {
+  margin-bottom: 20px;
+}
+
+.game-scoreboard .game-team {
+  padding: 12px;
+}
+
+.game-scoreboard .game-score {
+  font-size: 1.2rem;
+}
+
+.performer-name {
+  color: var(--navy);
+  margin: 0 0 4px;
+}
+
+.scoring-leader {
+  display: inline-block;
+  background: var(--orange-soft);
+  color: var(--navy);
+  border-radius: 6px;
+  margin: 4px 0;
+  padding: 2px 8px;
+}
+
 /* ---------- Footer ---------- */
 .site-footer {
   background: var(--navy);

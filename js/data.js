@@ -58,15 +58,27 @@ function sampleGameDate(daysFromToday) {
   return date.toISOString().slice(0, 10);
 }
 
+function gameLine(playerId, points, rebounds, assists) {
+  return { playerId, points, rebounds, assists };
+}
+
 const games = [
   { id: 1, leagueId: "nba", homeTeamId: 3, awayTeamId: 4, date: sampleGameDate(5), time: "19:00", venue: "Golden Coast Arena", homeScore: null, awayScore: null, status: "upcoming" },
   { id: 2, leagueId: "nba", homeTeamId: 1, awayTeamId: 2, date: sampleGameDate(2), time: "18:00", venue: "Bay City Arena", homeScore: null, awayScore: null, status: "upcoming" },
-  { id: 3, leagueId: "nba", homeTeamId: 2, awayTeamId: 4, date: sampleGameDate(-4), time: "18:00", venue: "Iron Peak Arena", homeScore: 104, awayScore: 96, status: "final" },
-  { id: 4, leagueId: "nba", homeTeamId: 1, awayTeamId: 3, date: sampleGameDate(-1), time: "19:00", venue: "Bay City Arena", homeScore: 98, awayScore: 106, status: "final" },
+  { id: 3, leagueId: "nba", homeTeamId: 2, awayTeamId: 4, date: sampleGameDate(-4), time: "18:00", venue: "Iron Peak Arena", homeScore: 104, awayScore: 96, status: "final",
+    homeQuarters: [26, 25, 24, 29], awayQuarters: [25, 23, 25, 23],
+    performers: [gameLine(4, 29, 7, 5), gameLine(10, 24, 8, 4), gameLine(5, 17, 13, 2)] },
+  { id: 4, leagueId: "nba", homeTeamId: 1, awayTeamId: 3, date: sampleGameDate(-1), time: "19:00", venue: "Bay City Arena", homeScore: 98, awayScore: 106, status: "final",
+    homeQuarters: [23, 22, 24, 20, 9], awayQuarters: [21, 25, 20, 23, 17],
+    performers: [gameLine(7, 32, 6, 10), gameLine(1, 28, 5, 8), gameLine(8, 19, 11, 3)] },
   { id: 5, leagueId: "gleague", homeTeamId: 8, awayTeamId: 7, date: sampleGameDate(6), time: "17:00", venue: "Sunset Arena", homeScore: null, awayScore: null, status: "upcoming" },
   { id: 6, leagueId: "gleague", homeTeamId: 5, awayTeamId: 6, date: sampleGameDate(1), time: "16:30", venue: "Lakeside Arena", homeScore: null, awayScore: null, status: "upcoming" },
-  { id: 7, leagueId: "gleague", homeTeamId: 5, awayTeamId: 8, date: sampleGameDate(-5), time: "18:00", venue: "Lakeside Arena", homeScore: 93, awayScore: 86, status: "final" },
-  { id: 8, leagueId: "gleague", homeTeamId: 7, awayTeamId: 6, date: sampleGameDate(-2), time: "17:00", venue: "Northgate Arena", homeScore: 101, awayScore: 97, status: "final" }
+  { id: 7, leagueId: "gleague", homeTeamId: 5, awayTeamId: 8, date: sampleGameDate(-5), time: "18:00", venue: "Lakeside Arena", homeScore: 93, awayScore: 86, status: "final",
+    homeQuarters: [24, 21, 22, 26], awayQuarters: [20, 23, 21, 22],
+    performers: [gameLine(13, 25, 4, 9), gameLine(19, 22, 7, 5), gameLine(14, 16, 12, 2)] },
+  { id: 8, leagueId: "gleague", homeTeamId: 7, awayTeamId: 6, date: sampleGameDate(-2), time: "17:00", venue: "Northgate Arena", homeScore: 101, awayScore: 97, status: "final",
+    homeQuarters: [23, 25, 24, 29], awayQuarters: [27, 22, 23, 25],
+    performers: [gameLine(17, 28, 5, 11), gameLine(15, 26, 7, 6), gameLine(18, 15, 10, 3)] }
 ];
 
 // PLAYOFF SAMPLE RESULTS (one set per league)
@@ -78,13 +90,25 @@ const games = [
 // Do NOT use equal scores (no ties in basketball).
 const playoffResults = {
   nba: {
-    semi1: { scoreA: 102, scoreB: 91 },
-    semi2: { scoreA: 98,  scoreB: 104 },
-    final: { scoreA: 99,  scoreB: 107 }
+    semi1: { id: "nba-semi1", scoreA: 102, scoreB: 91, date: sampleGameDate(-8), time: "18:00", venue: "Bay City Arena",
+      homeQuarters: [24, 25, 26, 27], awayQuarters: [23, 21, 22, 25],
+      performers: [gameLine(1, 31, 6, 8), gameLine(10, 27, 9, 3)] },
+    semi2: { id: "nba-semi2", scoreA: 98, scoreB: 104, date: sampleGameDate(-8), time: "20:00", venue: "Iron Peak Arena",
+      homeQuarters: [26, 24, 21, 27], awayQuarters: [25, 27, 24, 28],
+      performers: [gameLine(7, 30, 4, 9), gameLine(4, 26, 7, 6)] },
+    final: { id: "nba-final", scoreA: 99, scoreB: 107, date: sampleGameDate(-6), time: "19:00", venue: "Bay City Arena",
+      homeQuarters: [24, 23, 25, 27], awayQuarters: [26, 24, 28, 29],
+      performers: [gameLine(7, 34, 5, 11), gameLine(1, 29, 6, 7)] }
   },
   gleague: {
-    semi1: { scoreA: 95,  scoreB: 88 },
-    semi2: { scoreA: 101, scoreB: 97 },
-    final: { scoreA: 92,  scoreB: 100 }
+    semi1: { id: "gleague-semi1", scoreA: 95, scoreB: 88, date: sampleGameDate(-9), time: "17:00", venue: "Lakeside Arena",
+      homeQuarters: [23, 25, 22, 25], awayQuarters: [22, 20, 23, 23],
+      performers: [gameLine(13, 27, 5, 8), gameLine(19, 24, 6, 4)] },
+    semi2: { id: "gleague-semi2", scoreA: 101, scoreB: 97, date: sampleGameDate(-9), time: "19:00", venue: "Riverbend Arena",
+      homeQuarters: [23, 26, 25, 27], awayQuarters: [25, 24, 21, 27],
+      performers: [gameLine(15, 29, 7, 6), gameLine(17, 25, 4, 10)] },
+    final: { id: "gleague-final", scoreA: 92, scoreB: 100, date: sampleGameDate(-7), time: "18:00", venue: "Lakeside Arena",
+      homeQuarters: [23, 22, 24, 23], awayQuarters: [25, 24, 24, 27],
+      performers: [gameLine(15, 31, 6, 7), gameLine(13, 26, 5, 9)] }
   }
 };

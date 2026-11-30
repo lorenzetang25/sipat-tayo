@@ -8,8 +8,10 @@ function showSection(sectionId) {
   });
   document.getElementById(sectionId).classList.add("active");
 
+  const navSection = sectionId === "game-details" ? gameDetailsSource :
+    sectionId === "team-profile" ? "standings" : sectionId;
   document.querySelectorAll(".nav-link").forEach(function (link) {
-    if (link.dataset.section === (sectionId === "team-profile" ? "standings" : sectionId)) {
+    if (link.dataset.section === navSection) {
       link.classList.add("active");
     } else {
       link.classList.remove("active");
@@ -505,7 +507,7 @@ function getLeagueGames(status) {
   });
 }
 
-function gameMatchup(game) {
+function gameMatchup(game, showLogistics = game.status !== "final") {
   const matchup = document.createElement("div");
   matchup.className = "game-matchup";
   const isFinal = game.status === "final";
@@ -515,13 +517,29 @@ function gameMatchup(game) {
   const status = document.createElement("strong");
   status.textContent = isFinal ? "Final" : "Upcoming";
   const date = document.createElement("time");
-  date.dateTime = isFinal ? game.date : gameDateTime(game).toISOString();
-  date.textContent = gameDateFormat.format(gameDateTime(game));
-  if (!isFinal) {
-    date.textContent += " · " + gameTimeFormat.format(gameDateTime(game)) + " PHT";
+  const tipoff = gameDateTime(game);
+  if (Number.isFinite(tipoff.getTime())) {
+    date.dateTime = showLogistics ? tipoff.toISOString() : game.date;
+    date.textContent = gameDateFormat.format(tipoff);
+    if (showLogistics) {
+      date.textContent += " · " + gameTimeFormat.format(tipoff) + " PHT";
+    }
+  } else {
+    date.textContent = "Date and time unavailable";
   }
-  details.append(status, date);
+  details.appendChild(status);
+  if (showLogistics && isFinal) {
+    const league = document.createElement("span");
+    league.textContent = getSelectedLeague().name;
+    details.appendChild(league);
+  }
+  details.appendChild(date);
   matchup.appendChild(details);
+
+  const venue = document.createElement("p");
+  venue.className = "muted game-venue";
+  venue.textContent = game.venue || "Venue unavailable";
+  if (showLogistics && isFinal) matchup.appendChild(venue);
 
   [
     [game.awayTeamId, game.awayScore, game.homeScore],
@@ -543,16 +561,11 @@ function gameMatchup(game) {
     matchup.appendChild(row);
   });
 
-  if (!isFinal) {
-    const venue = document.createElement("p");
-    venue.className = "muted game-venue";
-    venue.textContent = game.venue;
-    matchup.appendChild(venue);
-  }
+  if (showLogistics && !isFinal) matchup.appendChild(venue);
   return matchup;
 }
 
-function renderGameCards(container, list, emptyMessage) {
+function renderGameCards(container, list, emptyMessage, source) {
   container.replaceChildren();
   if (!list.length) {
     const message = document.createElement("p");
@@ -562,7 +575,19 @@ function renderGameCards(container, list, emptyMessage) {
     return;
   }
   list.forEach(function (game) {
-    container.appendChild(gameMatchup(game));
+    const card = gameMatchup(game);
+    if (game.status === "final") {
+      const button = document.createElement("button");
+      button.className = "league-btn game-link game-details-link";
+      button.type = "button";
+      button.dataset.gameId = game.id;
+      button.textContent = "View Game Details";
+      button.setAttribute("aria-label", "View Game Details: " +
+        getTeamName(game.awayTeamId) + " at " + getTeamName(game.homeTeamId) + ", " + game.date);
+      button.addEventListener("click", function () { openGameDetails(game.id, source, button); });
+      card.appendChild(button);
+    }
+    container.appendChild(card);
   });
 }
 
@@ -570,7 +595,7 @@ function renderHomeGames() {
   renderGameCards(document.getElementById("next-game"), getLeagueGames("upcoming").slice(0, 1),
     "No upcoming games for this league.");
   renderGameCards(document.getElementById("latest-result"), getLeagueGames("final").slice(0, 1),
-    "No recent results for this league.");
+    "No recent results for this league.", "home");
 }
 
 function renderSchedule() {
@@ -593,7 +618,7 @@ function renderSchedule() {
   });
   const description = activeGameStatus === "upcoming" ? "upcoming games" : "recent results";
   renderGameCards(scheduleGames, list, "No " + description + " for this league" +
-    (date ? " on this date." : "."));
+    (date ? " on this date." : "."), "schedule");
 }
 
 scheduleTabs.forEach(function (tab, index) {
@@ -625,6 +650,147 @@ document.getElementById("schedule-clear-date").addEventListener("click", functio
   scheduleDate.focus();
 });
 
+// ---------- Game Details ----------
+let gameDetailsSource = "home";
+let gameDetailsTrigger;
+let playoffGames = [];
+const gameDetailsTitle = document.getElementById("game-details-title");
+
+function openGameDetails(gameId, source, trigger) {
+  gameDetailsSource = source;
+  gameDetailsTrigger = trigger;
+  const game = [...games, ...playoffGames].find(function (entry) {
+    return entry.id === gameId && entry.leagueId === selectedLeagueId && entry.status === "final";
+  });
+  const overview = document.getElementById("game-overview");
+  const quarters = document.getElementById("game-quarters");
+  const performers = document.getElementById("game-performers");
+  quarters.replaceChildren();
+  performers.replaceChildren();
+  const leagueTeams = getSelectedTeams();
+  const hasScore = game && [game.homeScore, game.awayScore].every(Number.isInteger) &&
+    [game.homeTeamId, game.awayTeamId].every(function (id) {
+      return leagueTeams.some(function (team) { return team.id === id; });
+    });
+  document.getElementById("game-box-score").hidden = !hasScore;
+
+  if (hasScore) {
+    overview.replaceChildren(gameMatchup(game, true));
+    renderGameQuarters(game, quarters);
+    renderGamePerformers(game, performers);
+  } else {
+    overview.textContent = "Game details are unavailable.";
+  }
+
+  showSection("game-details");
+  gameDetailsTitle.focus();
+}
+
+document.getElementById("game-details-back").addEventListener("click", function () {
+  showSection(gameDetailsSource);
+  if (gameDetailsTrigger?.isConnected) {
+    gameDetailsTrigger.focus();
+  }
+});
+
+function renderGameQuarters(game, container) {
+  const rows = [
+    [game.awayTeamId, game.awayQuarters, game.awayScore],
+    [game.homeTeamId, game.homeQuarters, game.homeScore]
+  ];
+  const valid = rows.every(function ([, periods, total]) {
+    return Array.isArray(periods) && periods.length >= 4 &&
+      periods.every(function (score) { return Number.isInteger(score) && score >= 0; }) &&
+      periods.reduce(function (sum, score) { return sum + score; }, 0) === total;
+  });
+  if (!valid || game.homeQuarters.length !== game.awayQuarters.length) {
+    container.textContent = "Quarter scores are unavailable.";
+    return;
+  }
+
+  const labels = ["Team", "Q1", "Q2", "Q3", "Q4"];
+  const overtimeCount = game.homeQuarters.length - 4;
+  for (let i = 1; i <= overtimeCount; i++) {
+    labels.push(overtimeCount === 1 ? "OT" : "OT" + i);
+  }
+  labels.push("Total");
+
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+  const table = document.createElement("table");
+  table.setAttribute("aria-labelledby", "game-quarters-title");
+  const head = document.createElement("thead");
+  const heading = document.createElement("tr");
+  labels.forEach(function (label) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    heading.appendChild(cell);
+  });
+  head.appendChild(heading);
+  const body = document.createElement("tbody");
+  rows.forEach(function ([teamId, periods, total]) {
+    const row = document.createElement("tr");
+    const team = document.createElement("th");
+    team.scope = "row";
+    team.textContent = getTeamName(teamId);
+    row.appendChild(team);
+    [...periods, total].forEach(function (score) {
+      const cell = document.createElement("td");
+      cell.textContent = score;
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  });
+  table.append(head, body);
+  wrap.appendChild(table);
+  container.appendChild(wrap);
+}
+
+function renderGamePerformers(game, container) {
+  // The original roster keeps historical names and teams independent of player edits.
+  const performers = (game.performers ?? []).map(function (line) {
+    return { ...line, player: players.find(function (player) { return player.id === line.playerId; }) };
+  }).filter(function (line) {
+    return [game.homeTeamId, game.awayTeamId].includes(line.player?.teamId);
+  }).sort(function (a, b) { return b.points - a.points; });
+
+  if (!performers.length) {
+    container.textContent = "Top performers are unavailable.";
+    return;
+  }
+
+  performers.forEach(function ({ player, points, rebounds, assists }) {
+    const card = document.createElement("article");
+    card.className = "card";
+    if (player.image) {
+      const photo = document.createElement("img");
+      photo.className = "leader-photo";
+      photo.src = player.image;
+      photo.alt = "";
+      photo.addEventListener("error", function () { photo.remove(); });
+      card.appendChild(photo);
+    }
+    const name = document.createElement("h4");
+    name.className = "performer-name";
+    name.textContent = player.name;
+    const team = document.createElement("p");
+    team.className = "muted";
+    team.textContent = getTeamName(player.teamId);
+    card.append(name, team);
+    if (points === performers[0].points) {
+      const leader = document.createElement("strong");
+      leader.className = "scoring-leader";
+      leader.textContent = "Leading scorer";
+      card.appendChild(leader);
+    }
+    const stats = document.createElement("p");
+    stats.textContent = points + " PTS · " + rebounds + " REB · " + assists + " AST";
+    card.appendChild(stats);
+    container.appendChild(card);
+  });
+}
+
 // ---------- Playoff bracket (Step 8) ----------
 
 // Make one match: two teams, two scores, and the winner (higher score)
@@ -650,12 +816,21 @@ function matchHTML(title, match) {
   return '<div class="match"><h4>' + title + "</h4>" +
     teamRowHTML(match.a, match.scoreA, match.winner === match.a) +
     teamRowHTML(match.b, match.scoreB, match.winner === match.b) +
+    '<button type="button" class="league-btn game-link game-details-link" ' +
+      'data-playoff-game="' + match.gameId + '" aria-label="View Game Details: ' + title + '">' +
+      "View Game Details</button>" +
     "</div>";
 }
+
+document.getElementById("bracket-area").addEventListener("click", function (event) {
+  const button = event.target.closest("[data-playoff-game]");
+  if (button) openGameDetails(button.dataset.playoffGame, "bracket", button);
+});
 
 function renderBracket() {
   const area = document.getElementById("bracket-area");
   const standings = getStandings();
+  playoffGames = [];
 
   document.getElementById("bracket-title").textContent =
     "Playoff Bracket: " + getSelectedLeague().name;
@@ -679,6 +854,17 @@ function renderBracket() {
 
   // Final: the two semifinal winners
   const final = makeMatch(semi1.winner, semi2.winner, results.final.scoreA, results.final.scoreB);
+
+  // Pair each completed playoff game with the teams chosen by the bracket.
+  playoffGames = [[semi1, results.semi1], [semi2, results.semi2], [final, results.final]]
+    .map(function ([match, result]) {
+      match.gameId = result.id;
+      return {
+        ...result, leagueId: selectedLeagueId, status: "final",
+        homeTeamId: match.a.id, awayTeamId: match.b.id,
+        homeScore: match.scoreA, awayScore: match.scoreB
+      };
+    });
 
   area.innerHTML =
     '<div class="round"><h3>Semifinals</h3>' +
@@ -710,6 +896,9 @@ function selectLeague(leagueId) {
   renderBracket();
   if (document.getElementById("team-profile").classList.contains("active")) {
     showSection("standings");
+  }
+  if (document.getElementById("game-details").classList.contains("active")) {
+    showSection(gameDetailsSource);
   }
 }
 
