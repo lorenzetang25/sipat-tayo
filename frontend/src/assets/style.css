@@ -97,29 +97,7 @@ select:focus-visible {
   font-weight: bold;
 }
 
-/* ---------- League selector bar ---------- */
-.league-bar {
-  background: var(--white);
-  padding: 12px 24px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-bottom: 1px solid #d9dee8;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-}
-
-.league-label {
-  font-weight: bold;
-  color: var(--navy);
-}
-
-#league-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
+/* ---------- Shared buttons ---------- */
 .league-btn {
   background: var(--white);
   color: var(--navy);
@@ -259,6 +237,19 @@ select:focus-visible {
   height: 56px;
   border-radius: 50%;
   object-fit: cover;
+}
+
+.player-photo {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+#players-body .team-identity,
+#team-roster-body .team-identity {
+  min-width: 8rem;
 }
 
 .team-identity {
@@ -422,6 +413,10 @@ tr.leader td:first-child {
   display: none;
 }
 
+.bracket-scroll-help[hidden] {
+  display: none;
+}
+
 .bracket {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -573,6 +568,23 @@ tr.leader td:first-child {
   margin-bottom: 20px;
 }
 
+.live-plays {
+  list-style: none;
+  margin: 0;
+}
+
+.live-plays li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.live-plays li:last-child {
+  border-bottom: 0;
+}
+
 .game-scoreboard .game-team {
   padding: 12px;
 }
@@ -609,14 +621,12 @@ tr.leader td:first-child {
   margin: 0;
 }
 
+.site-footer a {
+  color: inherit;
+}
+
 /* ---------- Tablet and below (800px) ---------- */
 @media (max-width: 800px) {
-  .league-bar {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
-
   #home.active {
     display: flex;
     flex-direction: column;
@@ -752,8 +762,7 @@ tr.leader td:first-child {
 
 /* ---------- Phone (480px) ---------- */
 @media (max-width: 480px) {
-  .site-header,
-  .league-bar {
+  .site-header {
     padding: 10px 12px;
   }
 

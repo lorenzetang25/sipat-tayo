@@ -1,0 +1,8 @@
+{
+  "name": "sipat-tayo-workspace",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix frontend ci",
+    "start": "npm --prefix frontend run build && node --env-file-if-exists=backend/.env backend/server.mjs"
+  }
+}
