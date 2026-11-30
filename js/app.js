@@ -1,12 +1,15 @@
 // ---------- Navigation: show one section at a time ----------
 function showSection(sectionId) {
+  if (sectionId !== "players") {
+    closePlayerForm();
+  }
   document.querySelectorAll(".section").forEach(function (section) {
     section.classList.remove("active");
   });
   document.getElementById(sectionId).classList.add("active");
 
   document.querySelectorAll(".nav-link").forEach(function (link) {
-    if (link.dataset.section === sectionId) {
+    if (link.dataset.section === (sectionId === "team-profile" ? "standings" : sectionId)) {
       link.classList.add("active");
     } else {
       link.classList.remove("active");
@@ -26,7 +29,7 @@ document.querySelectorAll("[data-section]").forEach(function (item) {
 function updateSummaryCards() {
   document.getElementById("count-leagues").textContent = leagues.length;
   document.getElementById("count-teams").textContent = teams.length;
-  document.getElementById("count-players").textContent = players.length;
+  document.getElementById("count-players").textContent = playerRecords.length;
 }
 
 // ---------- League selection ----------
@@ -48,7 +51,7 @@ function getSelectedPlayers() {
   const teamIds = getSelectedTeams().map(function (team) {
     return team.id;
   });
-  return players.filter(function (player) {
+  return playerRecords.filter(function (player) {
     return teamIds.includes(player.teamId);
   });
 }
@@ -103,6 +106,47 @@ function renderLeagueOverview() {
   });
 }
 
+function renderLeagueLeaders() {
+  document.getElementById("leaders-title").textContent =
+    "League Leaders: " + getSelectedLeague().name;
+  const list = document.getElementById("league-leaders");
+  list.innerHTML = "";
+  const leaders = getSelectedPlayers()
+    .sort(function (a, b) { return b.points - a.points; })
+    .slice(0, 3);
+
+  if (leaders.length === 0) {
+    const message = document.createElement("li");
+    message.className = "placeholder";
+    message.textContent = "No player statistics available.";
+    list.appendChild(message);
+  }
+
+  leaders.forEach(function (player, index) {
+    const card = document.createElement("li");
+    card.className = "card";
+    if (player.image) {
+      const photo = document.createElement("img");
+      photo.className = "leader-photo";
+      photo.src = player.image;
+      photo.alt = "";
+      photo.addEventListener("error", function () { photo.remove(); });
+      card.appendChild(photo);
+    }
+    const name = document.createElement("h3");
+    name.textContent = "#" + (index + 1) + " " + player.name;
+    card.appendChild(name);
+    const team = document.createElement("p");
+    team.className = "muted";
+    team.textContent = getTeamName(player.teamId);
+    card.appendChild(team);
+    const points = document.createElement("strong");
+    points.textContent = player.points.toFixed(1) + " PPG";
+    card.appendChild(points);
+    list.appendChild(card);
+  });
+}
+
 // ---------- Player statistics ----------
 function renderTeamFilter() {
   const select = document.getElementById("team-filter");
@@ -153,17 +197,26 @@ function renderPlayersTable() {
 
   if (list.length === 0) {
     const row = document.createElement("tr");
-    row.innerHTML = '<td colspan="5">No players found.</td>';
+    row.innerHTML = '<td colspan="6">No players found.</td>';
     tbody.appendChild(row);
   } else {
     list.forEach(function (player) {
       const row = document.createElement("tr");
-      row.innerHTML =
-        "<td>" + player.name + "</td>" +
-        "<td>" + getTeamName(player.teamId) + "</td>" +
-        "<td>" + player.points.toFixed(1) + "</td>" +
-        "<td>" + player.rebounds.toFixed(1) + "</td>" +
-        "<td>" + player.assists.toFixed(1) + "</td>";
+      [
+        player.name, getTeamName(player.teamId), player.points.toFixed(1),
+        player.rebounds.toFixed(1), player.assists.toFixed(1)
+      ].forEach(function (value) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+      const actions = document.createElement("td");
+      const buttons = document.createElement("div");
+      buttons.className = "player-actions";
+      buttons.appendChild(createPlayerAction("Edit", player, openPlayerForm));
+      buttons.appendChild(createPlayerAction("Delete", player, deletePlayer));
+      actions.appendChild(buttons);
+      row.appendChild(actions);
       tbody.appendChild(row);
     });
   }
@@ -178,6 +231,126 @@ document.getElementById("player-search").addEventListener("input", renderPlayers
 document.getElementById("team-filter").addEventListener("change", renderPlayersTable);
 document.getElementById("sort-by").addEventListener("change", renderPlayersTable);
 
+// ---------- Add, edit, and delete players ----------
+const playerStorageKey = "sipat-tayo.players.v1";
+let playerRecords = loadPlayerRecords();
+let editingPlayer = null;
+const playerForm = document.getElementById("player-form");
+const playerStatus = document.getElementById("player-status");
+const playerNameInput = document.getElementById("edit-name");
+const playerTeamInput = document.getElementById("edit-team");
+const playerStatFields = ["points", "rebounds", "assists"];
+const addPlayerButton = document.getElementById("add-player");
+
+function loadPlayerRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(playerStorageKey));
+    return Array.isArray(saved) ? saved : players;
+  } catch {
+    return players;
+  }
+}
+
+function savePlayerRecords(records) {
+  try {
+    localStorage.setItem(playerStorageKey, JSON.stringify(records));
+  } catch {
+    playerStatus.textContent = "Changes could not be saved. Check that browser storage is available.";
+    return false;
+  }
+  playerRecords = records;
+  updateSummaryCards();
+  renderLeagueOverview();
+  renderLeagueLeaders();
+  renderPlayersTable();
+  return true;
+}
+
+function createPlayerAction(label, player, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "league-btn";
+  button.textContent = label;
+  button.setAttribute("aria-label", label + " " + player.name);
+  button.addEventListener("click", function () { action(player); });
+  return button;
+}
+
+function openPlayerForm(player) {
+  editingPlayer = player ?? null;
+  document.getElementById("player-form-title").textContent = player ? "Edit Player" : "Add Player";
+  playerStatus.textContent = "";
+  playerNameInput.value = player?.name ?? "";
+  playerTeamInput.innerHTML = "";
+  getSelectedTeams().forEach(function (team) {
+    const option = document.createElement("option");
+    option.value = team.id;
+    option.textContent = team.name;
+    playerTeamInput.appendChild(option);
+  });
+  if (player) {
+    playerTeamInput.value = String(player.teamId);
+  }
+  playerStatFields.forEach(function (stat) {
+    document.getElementById("edit-" + stat).value = player?.[stat] ?? "";
+  });
+  playerForm.hidden = false;
+  playerNameInput.focus();
+}
+
+function closePlayerForm() {
+  playerForm.hidden = true;
+  editingPlayer = null;
+}
+
+function deletePlayer(player) {
+  if (!window.confirm("Delete " + player.name + "?")) {
+    return;
+  }
+  const remaining = playerRecords.filter(function (record) { return record.id !== player.id; });
+  if (savePlayerRecords(remaining)) {
+    if (editingPlayer?.id === player.id) {
+      closePlayerForm();
+    }
+    playerStatus.textContent = "Player deleted.";
+    addPlayerButton.focus();
+  }
+}
+
+addPlayerButton.addEventListener("click", function () { openPlayerForm(); });
+document.getElementById("cancel-player").addEventListener("click", function () {
+  closePlayerForm();
+  addPlayerButton.focus();
+});
+
+playerForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  const name = playerNameInput.value.trim();
+  const teamId = Number(playerTeamInput.value);
+  const [points, rebounds, assists] = playerStatFields.map(function (stat) {
+    return document.getElementById("edit-" + stat).valueAsNumber;
+  });
+  if (!name || !getSelectedTeams().some(function (team) { return team.id === teamId; }) ||
+      ![points, rebounds, assists].every(function (value) { return Number.isFinite(value) && value >= 0; })) {
+    playerStatus.textContent = "Enter a name, choose a team, and use numbers of zero or higher for all stats.";
+    return;
+  }
+
+  const player = {
+    ...editingPlayer,
+    id: editingPlayer?.id ?? Math.max(0, ...playerRecords.map(function (record) { return record.id; })) + 1,
+    name, teamId, points, rebounds, assists
+  };
+  const updated = editingPlayer
+    ? playerRecords.map(function (record) { return record.id === player.id ? player : record; })
+    : [...playerRecords, player];
+  if (savePlayerRecords(updated)) {
+    playerStatus.textContent = editingPlayer ? "Player updated." : "Player added.";
+    closePlayerForm();
+    addPlayerButton.focus();
+  }
+});
+
 // ---------- Team standings ----------
 function calculateWinPct(team) {
   const games = team.wins + team.losses;
@@ -190,10 +363,7 @@ function calculateWinPct(team) {
 function getStandings() {
   const list = getSelectedTeams().map(function (team) {
     return {
-      id: team.id,
-      name: team.name,
-      wins: team.wins,
-      losses: team.losses,
+      ...team,
       winPct: calculateWinPct(team)
     };
   });
@@ -208,6 +378,62 @@ function getStandings() {
   return list;
 }
 
+function appendTeamIdentity(container, team) {
+  const initials = document.createElement("span");
+  initials.className = "team-mark";
+  initials.setAttribute("aria-hidden", "true");
+  initials.textContent = team.name.split(" ").map(function (word) {
+    return word.charAt(0);
+  }).join("");
+
+  if (team.logo) {
+    const logo = document.createElement("img");
+    logo.className = "team-mark";
+    logo.src = team.logo;
+    logo.alt = "";
+    logo.addEventListener("error", function () { logo.replaceWith(initials); });
+    container.appendChild(logo);
+  } else {
+    container.appendChild(initials);
+  }
+
+  const name = document.createElement("span");
+  name.textContent = team.name;
+  container.appendChild(name);
+}
+
+function showTeamProfile(team, rank) {
+  const title = document.getElementById("team-profile-title");
+  title.textContent = "";
+  appendTeamIdentity(title, team);
+  document.getElementById("team-profile-details").textContent =
+    getSelectedLeague().name + " · Rank #" + rank + " · " +
+    team.wins + " wins · " + team.losses + " losses · " +
+    (team.winPct * 100).toFixed(1) + "% win rate";
+
+  const roster = getSelectedPlayers().filter(function (player) {
+    return player.teamId === team.id;
+  });
+  const tbody = document.getElementById("team-roster-body");
+  tbody.innerHTML = "";
+  if (roster.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4">No roster available.</td></tr>';
+  }
+
+  roster.forEach(function (player) {
+    const row = document.createElement("tr");
+    [player.name, player.points, player.rebounds, player.assists].forEach(function (value) {
+      const cell = document.createElement("td");
+      cell.textContent = typeof value === "number" ? value.toFixed(1) : value ?? "—";
+      row.appendChild(cell);
+    });
+    tbody.appendChild(row);
+  });
+
+  showSection("team-profile");
+  title.focus();
+}
+
 function renderStandings() {
   const standings = getStandings();
   const tbody = document.getElementById("standings-body");
@@ -218,12 +444,26 @@ function renderStandings() {
     if (index === 0) {
       row.className = "leader";
     }
-    row.innerHTML =
-      '<td class="num">' + (index + 1) + "</td>" +
-      "<td>" + team.name + "</td>" +
-      '<td class="num">' + team.wins + "</td>" +
-      '<td class="num">' + team.losses + "</td>" +
-      '<td class="num">' + (team.winPct * 100).toFixed(1) + "%</td>";
+    const rank = document.createElement("td");
+    rank.className = "num";
+    rank.textContent = index + 1;
+    row.appendChild(rank);
+
+    const teamCell = document.createElement("td");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "team-identity team-link";
+    appendTeamIdentity(button, team);
+    button.addEventListener("click", function () { showTeamProfile(team, index + 1); });
+    teamCell.appendChild(button);
+    row.appendChild(teamCell);
+
+    [team.wins, team.losses, (team.winPct * 100).toFixed(1) + "%"].forEach(function (value) {
+      const cell = document.createElement("td");
+      cell.className = "num";
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
     tbody.appendChild(row);
   });
 
@@ -302,20 +542,21 @@ function renderBracket() {
 
 // ---------- Runs when a league button is clicked ----------
 function selectLeague(leagueId) {
+  closePlayerForm();
+  playerStatus.textContent = "";
   selectedLeagueId = leagueId;
   renderLeagueButtons();
   renderLeagueOverview();
+  renderLeagueLeaders();
   renderTeamFilter();
   renderPlayersTable();
   renderStandings();
   renderBracket();
+  if (document.getElementById("team-profile").classList.contains("active")) {
+    showSection("standings");
+  }
 }
 
 // ---------- Start the website ----------
 updateSummaryCards();
-renderLeagueButtons();
-renderLeagueOverview();
-renderTeamFilter();
-renderPlayersTable();
-renderStandings();
-renderBracket();
+selectLeague(selectedLeagueId);

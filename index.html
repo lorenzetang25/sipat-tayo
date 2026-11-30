@@ -66,6 +66,10 @@
         </button>
       </div>
 
+      <h2 class="section-title" id="leaders-title">League Leaders</h2>
+      <ol class="cards leaders-list" id="league-leaders" aria-labelledby="leaders-title"></ol>
+      <button class="league-btn" type="button" data-section="players">View All Players</button>
+
       <!-- SELECTED LEAGUE OVERVIEW -->
       <h2 class="section-title" id="league-title">League Overview</h2>
       <div class="cards">
@@ -83,6 +87,36 @@
     <!-- PLAYERS -->
     <section id="players" class="section">
       <h2 class="section-title" id="players-title">Player Statistics</h2>
+
+      <button class="league-btn" id="add-player" type="button">Add Player</button>
+      <form class="panel player-form" id="player-form" aria-labelledby="player-form-title" hidden>
+        <h3 id="player-form-title">Add Player</h3>
+        <div class="controls">
+          <div class="control">
+            <label for="edit-name">Player name</label>
+            <input id="edit-name" required maxlength="100">
+          </div>
+          <div class="control">
+            <label for="edit-team">Team</label>
+            <select id="edit-team" required></select>
+          </div>
+          <div class="control">
+            <label for="edit-points">Points per game</label>
+            <input id="edit-points" type="number" min="0" step="any" required>
+          </div>
+          <div class="control">
+            <label for="edit-rebounds">Rebounds per game</label>
+            <input id="edit-rebounds" type="number" min="0" step="any" required>
+          </div>
+          <div class="control">
+            <label for="edit-assists">Assists per game</label>
+            <input id="edit-assists" type="number" min="0" step="any" required>
+          </div>
+        </div>
+        <button class="league-btn active" type="submit">Save Player</button>
+        <button class="league-btn" id="cancel-player" type="button">Cancel</button>
+      </form>
+      <p class="muted" id="player-status" role="status"></p>
 
       <div class="controls">
         <div class="control">
@@ -115,12 +149,13 @@
               <th>PTS</th>
               <th>REB</th>
               <th>AST</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="players-body"></tbody>
         </table>
       </div>
-      <p class="muted">PTS = points, REB = rebounds, AST = assists (per game). Sample data.</p>
+      <p class="muted">PTS = points, REB = rebounds, AST = assists (per game). Player changes are saved in this browser.</p>
     </section>
 
     <!-- STANDINGS -->
@@ -144,10 +179,33 @@
       <p class="muted">W = wins, L = losses. Win % = wins &divide; (wins + losses). Teams are ranked by Win %. Sample data.</p>
     </section>
 
+    <!-- TEAM PROFILE -->
+    <section id="team-profile" class="section" aria-labelledby="team-profile-title">
+      <button class="league-btn" type="button" data-section="standings">Back to Standings</button>
+      <h2 class="section-title team-identity" id="team-profile-title" tabindex="-1"></h2>
+      <p id="team-profile-details"></p>
+
+      <h3 class="section-title" id="team-roster-title">Roster</h3>
+      <div class="table-wrap">
+        <table aria-labelledby="team-roster-title">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>PTS</th>
+              <th>REB</th>
+              <th>AST</th>
+            </tr>
+          </thead>
+          <tbody id="team-roster-body"></tbody>
+        </table>
+      </div>
+      <p class="muted">PTS = points, REB = rebounds, AST = assists (per game).</p>
+    </section>
+
     <!-- BRACKET -->
     <section id="bracket" class="section">
       <h2 class="section-title" id="bracket-title">Playoff Bracket</h2>
-      <div class="bracket" id="bracket-area"></div>
+      <div class="bracket" id="bracket-area"></div> 
       <p class="muted">Seeds come from the standings: 1 vs 4 and 2 vs 3. Scores are sample data. The team with the higher score advances.</p>
     </section>
 
