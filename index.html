@@ -12,8 +12,11 @@
   <!-- HEADER + NAVIGATION -->
   <header class="site-header">
     <div class="logo">SIPAT <span>TAYO</span> 🏀</div>
-    <nav class="nav">
-      <button class="nav-link active" data-section="home">Home</button>
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false">
+      <span aria-hidden="true">&#9776;</span> Menu <span id="nav-current">· Home</span>
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <button class="nav-link active" data-section="home" aria-current="page">Home</button>
       <button class="nav-link" data-section="players">Players</button>
       <button class="nav-link" data-section="standings">Standings</button>
       <button class="nav-link" data-section="bracket">Playoffs</button>
@@ -51,19 +54,21 @@
         </div>
       </div>
 
-      <h2 class="section-title">Schedule &amp; Results</h2>
-      <p class="muted schedule-note">Sample games. Times are in Philippine time (PHT).</p>
-      <div class="cards">
-        <section class="card">
-          <h3>Next Game</h3>
-          <div id="next-game"></div>
-          <button class="league-btn game-link" type="button" data-section="schedule" data-schedule-tab="upcoming">View Full Schedule</button>
-        </section>
-        <section class="card">
-          <h3>Latest Result</h3>
-          <div id="latest-result"></div>
-          <button class="league-btn game-link" type="button" data-section="schedule" data-schedule-tab="final">View All Results</button>
-        </section>
+      <div class="home-games">
+        <h2 class="section-title">Schedule &amp; Results</h2>
+        <p class="muted schedule-note">Sample games. Times are in Philippine time (PHT).</p>
+        <div class="cards">
+          <section class="card">
+            <h3>Next Game</h3>
+            <div id="next-game"></div>
+            <button class="league-btn game-link" type="button" data-section="schedule" data-schedule-tab="upcoming">View Full Schedule</button>
+          </section>
+          <section class="card">
+            <h3>Latest Result</h3>
+            <div id="latest-result"></div>
+            <button class="league-btn game-link" type="button" data-section="schedule" data-schedule-tab="final">View All Results</button>
+          </section>
+        </div>
       </div>
 
       <h2 class="section-title">Quick Links</h2>
@@ -156,7 +161,7 @@
 
       <p class="muted" id="player-count"></p>
 
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="players-title">
         <table>
           <thead>
             <tr>
@@ -178,7 +183,7 @@
     <section id="standings" class="section">
       <h2 class="section-title" id="standings-title">Team Standings</h2>
 
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="standings-title">
         <table>
           <thead>
             <tr>
@@ -202,7 +207,7 @@
       <p id="team-profile-details"></p>
 
       <h3 class="section-title" id="team-roster-title">Roster</h3>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="team-roster-title">
         <table aria-labelledby="team-roster-title">
           <thead>
             <tr>
@@ -256,7 +261,11 @@
     <!-- BRACKET -->
     <section id="bracket" class="section">
       <h2 class="section-title" id="bracket-title">Playoff Bracket</h2>
-      <div class="bracket" id="bracket-area"></div> 
+      <p class="muted bracket-scroll-help" id="bracket-scroll-help">Scroll sideways to see all rounds.</p>
+      <div class="bracket-scroll" tabindex="0" role="region" aria-labelledby="bracket-title"
+        aria-describedby="bracket-scroll-help">
+        <div class="bracket" id="bracket-area"></div>
+      </div>
       <p class="muted">Seeds come from the standings: 1 vs 4 and 2 vs 3. Scores are sample data. The team with the higher score advances.</p>
     </section>
 

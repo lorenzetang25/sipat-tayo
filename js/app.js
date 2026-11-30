@@ -1,4 +1,22 @@
 // ---------- Navigation: show one section at a time ----------
+const navToggle = document.getElementById("nav-toggle");
+const siteNav = document.getElementById("site-nav");
+
+function setNavOpen(open) {
+  navToggle.setAttribute("aria-expanded", String(open));
+}
+
+navToggle.addEventListener("click", function () {
+  setNavOpen(navToggle.getAttribute("aria-expanded") === "false");
+});
+
+navToggle.closest(".site-header").addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+    setNavOpen(false);
+    navToggle.focus();
+  }
+});
+
 function showSection(sectionId) {
   if (sectionId !== "players") {
     closePlayerForm();
@@ -10,11 +28,14 @@ function showSection(sectionId) {
 
   const navSection = sectionId === "game-details" ? gameDetailsSource :
     sectionId === "team-profile" ? "standings" : sectionId;
-  document.querySelectorAll(".nav-link").forEach(function (link) {
+  siteNav.querySelectorAll(".nav-link").forEach(function (link) {
     if (link.dataset.section === navSection) {
       link.classList.add("active");
+      link.setAttribute("aria-current", "page");
+      document.getElementById("nav-current").textContent = "· " + link.textContent;
     } else {
       link.classList.remove("active");
+      link.removeAttribute("aria-current");
     }
   });
 
@@ -23,6 +44,9 @@ function showSection(sectionId) {
 
 document.querySelectorAll("[data-section]").forEach(function (item) {
   item.addEventListener("click", function () {
+    const wasInMobileMenu = siteNav.contains(item) &&
+      navToggle.getAttribute("aria-expanded") === "true" && navToggle.getClientRects().length > 0;
+    setNavOpen(false);
     showSection(item.dataset.section);
     if (item.dataset.section === "schedule") {
       if (item.dataset.scheduleTab) {
@@ -31,6 +55,10 @@ document.querySelectorAll("[data-section]").forEach(function (item) {
       }
       renderSchedule();
       document.getElementById("schedule-title").focus();
+    } else if (wasInMobileMenu) {
+      const heading = document.getElementById(item.dataset.section).querySelector("h1, h2");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
     }
   });
 });
@@ -388,7 +416,7 @@ function getStandings() {
   return list;
 }
 
-function appendTeamIdentity(container, team) {
+function appendTeamIdentity(container, team, namePrefix = "") {
   const initials = document.createElement("span");
   initials.className = "team-mark";
   initials.setAttribute("aria-hidden", "true");
@@ -408,7 +436,7 @@ function appendTeamIdentity(container, team) {
   }
 
   const name = document.createElement("span");
-  name.textContent = team.name;
+  name.textContent = namePrefix + team.name;
   container.appendChild(name);
 }
 
@@ -507,7 +535,7 @@ function getLeagueGames(status) {
   });
 }
 
-function gameMatchup(game, showLogistics = game.status !== "final") {
+function gameMatchup(game, showLogistics = game.status !== "final", showTipoff = showLogistics) {
   const matchup = document.createElement("div");
   matchup.className = "game-matchup";
   const isFinal = game.status === "final";
@@ -519,9 +547,9 @@ function gameMatchup(game, showLogistics = game.status !== "final") {
   const date = document.createElement("time");
   const tipoff = gameDateTime(game);
   if (Number.isFinite(tipoff.getTime())) {
-    date.dateTime = showLogistics ? tipoff.toISOString() : game.date;
+    date.dateTime = showTipoff ? tipoff.toISOString() : game.date;
     date.textContent = gameDateFormat.format(tipoff);
-    if (showLogistics) {
+    if (showTipoff) {
       date.textContent += " · " + gameTimeFormat.format(tipoff) + " PHT";
     }
   } else {
@@ -575,7 +603,7 @@ function renderGameCards(container, list, emptyMessage, source) {
     return;
   }
   list.forEach(function (game) {
-    const card = gameMatchup(game);
+    const card = source === "home" ? gameMatchup(game, false, true) : gameMatchup(game);
     if (game.status === "final") {
       const button = document.createElement("button");
       button.className = "league-btn game-link game-details-link";
@@ -717,6 +745,9 @@ function renderGameQuarters(game, container) {
 
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
+  wrap.tabIndex = 0;
+  wrap.setAttribute("role", "region");
+  wrap.setAttribute("aria-labelledby", "game-quarters-title");
   const table = document.createElement("table");
   table.setAttribute("aria-labelledby", "game-quarters-title");
   const head = document.createElement("thead");
@@ -807,7 +838,7 @@ function makeMatch(teamA, teamB, scoreA, scoreB) {
 // HTML for one team line inside a match card
 function teamRowHTML(team, score, isWinner) {
   return '<div class="team-row' + (isWinner ? " winner" : "") + '">' +
-    "<span>(" + team.seed + ") " + team.name + "</span>" +
+    '<span class="team-identity" data-bracket-team="' + team.id + '"></span>' +
     "<strong>" + score + "</strong></div>";
 }
 
@@ -878,6 +909,13 @@ function renderBracket() {
       '<div class="champion"><div class="trophy">🏆</div>' +
       '<div class="champ-name">' + final.winner.name + "</div></div>" +
     "</div>";
+
+  area.querySelectorAll("[data-bracket-team]").forEach(function (identity) {
+    const team = standings.find(function (entry) {
+      return entry.id === Number(identity.dataset.bracketTeam);
+    });
+    appendTeamIdentity(identity, team, "(" + team.seed + ") ");
+  });
 }
 
 // ---------- Runs when a league button is clicked ----------

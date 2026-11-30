@@ -27,6 +27,7 @@ body {
 
 /* Visible outline when using the keyboard */
 button:focus-visible,
+[role="region"]:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--orange);
@@ -60,6 +61,18 @@ select:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.nav-toggle {
+  display: none;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--orange);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  cursor: pointer;
 }
 
 .nav-link {
@@ -252,6 +265,11 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.team-identity > span:last-child {
+  overflow-wrap: anywhere;
 }
 
 .team-link {
@@ -342,6 +360,7 @@ select:focus-visible {
 
 /* ---------- Tables ---------- */
 .table-wrap {
+  max-width: 100%;
   overflow-x: auto;
   background: var(--white);
   border-radius: var(--radius);
@@ -352,6 +371,13 @@ select:focus-visible {
 table {
   width: 100%;
   border-collapse: collapse;
+}
+
+#standings td.num,
+#team-roster-body td:nth-child(n+2),
+#game-quarters td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 th,
@@ -392,6 +418,10 @@ tr.leader td:first-child {
 }
 
 /* ---------- Playoff bracket ---------- */
+.bracket-scroll-help {
+  display: none;
+}
+
 .bracket {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -421,6 +451,15 @@ tr.leader td:first-child {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+
+.match .team-row {
+  align-items: center;
+}
+
+.match .team-row strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .team-row {
@@ -572,17 +611,142 @@ tr.leader td:first-child {
 
 /* ---------- Tablet and below (800px) ---------- */
 @media (max-width: 800px) {
-  .site-header {
-    justify-content: center;
-    text-align: center;
+  .league-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
 
-  .nav {
-    justify-content: center;
+  #home.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #home .hero {
+    order: -2;
+  }
+
+  .home-games {
+    order: -1;
+  }
+
+  #home > .league-btn {
+    align-self: flex-start;
+  }
+
+  .league-btn,
+  .nav-link,
+  .control input,
+  .control select {
+    min-height: 44px;
   }
 
   .bracket {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(270px, 1fr));
+    gap: 24px;
+    margin-bottom: 0;
+  }
+
+  .bracket-scroll-help {
+    display: block;
+    margin: 0 0 8px;
+  }
+
+  .bracket-scroll {
+    overflow-x: auto;
+    margin-bottom: 12px;
+    padding: 2px 4px 8px;
+  }
+
+  .bracket .round {
+    position: relative;
+  }
+
+  .bracket .round:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 24px;
+    border-top: 2px solid var(--orange);
+  }
+}
+
+@media (max-width: 600px) {
+  #standings .team-link {
+    min-height: 44px;
+  }
+
+  #standings .team-mark,
+  .game-team .team-mark,
+  .match .team-mark {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  #standings th,
+  #standings td {
+    padding-inline: 6px;
+  }
+
+  .site-header {
+    gap: 8px;
+  }
+
+  .nav-toggle {
+    display: inline-block;
+    text-align: left;
+  }
+
+  .nav {
+    display: none;
+    width: 100%;
+  }
+
+  .nav-toggle[aria-expanded="true"] + .nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-link {
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .home-games .cards,
+  .leaders-list,
+  #game-performers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-games .card,
+  .leaders-list .card,
+  #game-performers .card,
+  .game-scoreboard {
+    padding: 14px;
+  }
+
+  .home-games .game-link {
+    width: 100%;
+  }
+
+  .game-team {
+    padding-inline: 6px;
+  }
+
+  .game-scoreboard .game-team {
+    padding-inline: 8px;
+  }
+
+  .game-team .game-score {
+    flex-shrink: 0;
+    max-width: 42%;
+  }
+
+  #game-quarters tbody th,
+  #team-roster-body td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -597,23 +761,13 @@ tr.leader td:first-child {
     font-size: 1.3rem;
   }
 
-  /* nav buttons share the full width, two per row */
-  .nav {
-    width: 100%;
-  }
-
-  .nav-link {
-    flex: 1 1 45%;
-    padding: 8px 6px;
-    font-size: 0.95rem;
-  }
-
   .container {
     padding: 16px 10px;
   }
 
   .hero {
-    padding: 24px 16px;
+    padding: 16px;
+    margin-bottom: 16px;
   }
 
   .hero h1 {
