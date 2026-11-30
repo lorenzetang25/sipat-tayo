@@ -183,7 +183,8 @@ select:focus-visible {
 }
 
 .card,
-.panel {
+.panel,
+.schedule-games > .game-matchup {
   background: var(--white);
   padding: 20px;
   border-radius: var(--radius);
@@ -456,6 +457,64 @@ tr.leader td:first-child {
   font-size: 1.3rem;
   font-weight: bold;
   color: var(--orange);
+}
+
+/* ---------- Schedule & Results ---------- */
+.schedule-note {
+  margin: 0 0 12px;
+}
+
+.game-link {
+  margin-top: 12px;
+}
+
+.schedule-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.schedule-filters {
+  align-items: end;
+}
+
+.schedule-games {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.game-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.game-details strong {
+  background: var(--orange-soft);
+  color: var(--navy);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.game-team {
+  align-items: center;
+  color: var(--navy);
+}
+
+.game-team .team-mark {
+  flex-shrink: 0;
+}
+
+.game-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-matchup .game-venue {
+  margin: 4px 0 0;
 }
 
 /* ---------- Footer ---------- */

@@ -51,6 +51,24 @@ const players = [
   { id: 20, name: "Marcus Young",    teamId: 8, points: 9.9,  rebounds: 8.4,  assists: 1.8 }
 ];
 
+// SAMPLE GAMES: demo dates are relative to today in Philippine time (UTC+8).
+function sampleGameDate(daysFromToday) {
+  const date = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  date.setUTCDate(date.getUTCDate() + daysFromToday);
+  return date.toISOString().slice(0, 10);
+}
+
+const games = [
+  { id: 1, leagueId: "nba", homeTeamId: 3, awayTeamId: 4, date: sampleGameDate(5), time: "19:00", venue: "Golden Coast Arena", homeScore: null, awayScore: null, status: "upcoming" },
+  { id: 2, leagueId: "nba", homeTeamId: 1, awayTeamId: 2, date: sampleGameDate(2), time: "18:00", venue: "Bay City Arena", homeScore: null, awayScore: null, status: "upcoming" },
+  { id: 3, leagueId: "nba", homeTeamId: 2, awayTeamId: 4, date: sampleGameDate(-4), time: "18:00", venue: "Iron Peak Arena", homeScore: 104, awayScore: 96, status: "final" },
+  { id: 4, leagueId: "nba", homeTeamId: 1, awayTeamId: 3, date: sampleGameDate(-1), time: "19:00", venue: "Bay City Arena", homeScore: 98, awayScore: 106, status: "final" },
+  { id: 5, leagueId: "gleague", homeTeamId: 8, awayTeamId: 7, date: sampleGameDate(6), time: "17:00", venue: "Sunset Arena", homeScore: null, awayScore: null, status: "upcoming" },
+  { id: 6, leagueId: "gleague", homeTeamId: 5, awayTeamId: 6, date: sampleGameDate(1), time: "16:30", venue: "Lakeside Arena", homeScore: null, awayScore: null, status: "upcoming" },
+  { id: 7, leagueId: "gleague", homeTeamId: 5, awayTeamId: 8, date: sampleGameDate(-5), time: "18:00", venue: "Lakeside Arena", homeScore: 93, awayScore: 86, status: "final" },
+  { id: 8, leagueId: "gleague", homeTeamId: 7, awayTeamId: 6, date: sampleGameDate(-2), time: "17:00", venue: "Northgate Arena", homeScore: 101, awayScore: 97, status: "final" }
+];
+
 // PLAYOFF SAMPLE RESULTS (one set per league)
 // Seeds come from the standings: Semifinal 1 = seed 1 vs seed 4,
 // Semifinal 2 = seed 2 vs seed 3.

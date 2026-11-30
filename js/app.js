@@ -22,6 +22,14 @@ function showSection(sectionId) {
 document.querySelectorAll("[data-section]").forEach(function (item) {
   item.addEventListener("click", function () {
     showSection(item.dataset.section);
+    if (item.dataset.section === "schedule") {
+      if (item.dataset.scheduleTab) {
+        scheduleDate.value = "";
+        activeGameStatus = item.dataset.scheduleTab;
+      }
+      renderSchedule();
+      document.getElementById("schedule-title").focus();
+    }
   });
 });
 
@@ -471,6 +479,152 @@ function renderStandings() {
     "Team Standings: " + getSelectedLeague().name;
 }
 
+// ---------- Schedule & Results ----------
+const gameDateFormat = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila", dateStyle: "medium"
+});
+const gameTimeFormat = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila", timeStyle: "short"
+});
+const scheduleTabs = Array.from(document.querySelectorAll("[data-game-status]"));
+const scheduleDate = document.getElementById("schedule-date");
+const scheduleGames = document.getElementById("schedule-games");
+let activeGameStatus = "upcoming";
+
+function gameDateTime(game) {
+  return new Date(game.date + "T" + game.time + ":00+08:00");
+}
+
+function getLeagueGames(status) {
+  const now = Date.now();
+  return games.filter(function (game) {
+    return game.leagueId === selectedLeagueId && game.status === status &&
+      (status === "upcoming" ? gameDateTime(game) >= now : gameDateTime(game) <= now);
+  }).sort(function (a, b) {
+    return status === "upcoming" ? gameDateTime(a) - gameDateTime(b) : gameDateTime(b) - gameDateTime(a);
+  });
+}
+
+function gameMatchup(game) {
+  const matchup = document.createElement("div");
+  matchup.className = "game-matchup";
+  const isFinal = game.status === "final";
+
+  const details = document.createElement("div");
+  details.className = "game-details";
+  const status = document.createElement("strong");
+  status.textContent = isFinal ? "Final" : "Upcoming";
+  const date = document.createElement("time");
+  date.dateTime = isFinal ? game.date : gameDateTime(game).toISOString();
+  date.textContent = gameDateFormat.format(gameDateTime(game));
+  if (!isFinal) {
+    date.textContent += " · " + gameTimeFormat.format(gameDateTime(game)) + " PHT";
+  }
+  details.append(status, date);
+  matchup.appendChild(details);
+
+  [
+    [game.awayTeamId, game.awayScore, game.homeScore],
+    [game.homeTeamId, game.homeScore, game.awayScore]
+  ].forEach(function ([teamId, score, opponentScore]) {
+    const winner = isFinal && score > opponentScore;
+    const row = document.createElement("div");
+    row.className = winner ? "team-row winner game-team" : "team-row game-team";
+    const identity = document.createElement("span");
+    identity.className = "team-identity";
+    appendTeamIdentity(identity, teams.find(function (team) { return team.id === teamId; }));
+    row.appendChild(identity);
+    if (isFinal) {
+      const result = document.createElement("strong");
+      result.className = "game-score";
+      result.textContent = winner ? score + " · Winner" : score;
+      row.appendChild(result);
+    }
+    matchup.appendChild(row);
+  });
+
+  if (!isFinal) {
+    const venue = document.createElement("p");
+    venue.className = "muted game-venue";
+    venue.textContent = game.venue;
+    matchup.appendChild(venue);
+  }
+  return matchup;
+}
+
+function renderGameCards(container, list, emptyMessage) {
+  container.replaceChildren();
+  if (!list.length) {
+    const message = document.createElement("p");
+    message.className = "placeholder";
+    message.textContent = emptyMessage;
+    container.appendChild(message);
+    return;
+  }
+  list.forEach(function (game) {
+    container.appendChild(gameMatchup(game));
+  });
+}
+
+function renderHomeGames() {
+  renderGameCards(document.getElementById("next-game"), getLeagueGames("upcoming").slice(0, 1),
+    "No upcoming games for this league.");
+  renderGameCards(document.getElementById("latest-result"), getLeagueGames("final").slice(0, 1),
+    "No recent results for this league.");
+}
+
+function renderSchedule() {
+  document.getElementById("schedule-title").textContent =
+    "Schedule & Results · " + getSelectedLeague().name;
+
+  scheduleTabs.forEach(function (tab) {
+    const selected = tab.dataset.gameStatus === activeGameStatus;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    if (selected) {
+      scheduleGames.setAttribute("aria-labelledby", tab.id);
+    }
+  });
+
+  const date = scheduleDate.value;
+  const list = getLeagueGames(activeGameStatus).filter(function (game) {
+    return !date || game.date === date;
+  });
+  const description = activeGameStatus === "upcoming" ? "upcoming games" : "recent results";
+  renderGameCards(scheduleGames, list, "No " + description + " for this league" +
+    (date ? " on this date." : "."));
+}
+
+scheduleTabs.forEach(function (tab, index) {
+  tab.addEventListener("click", function () {
+    activeGameStatus = tab.dataset.gameStatus;
+    renderSchedule();
+  });
+  tab.addEventListener("keydown", function (event) {
+    const nextTabs = {
+      ArrowLeft: scheduleTabs[1 - index],
+      ArrowRight: scheduleTabs[1 - index],
+      Home: scheduleTabs[0],
+      End: scheduleTabs[1]
+    };
+    const nextTab = nextTabs[event.key];
+    if (nextTab instanceof HTMLElement) {
+      event.preventDefault();
+      activeGameStatus = nextTab.dataset.gameStatus;
+      renderSchedule();
+      nextTab.focus();
+    }
+  });
+});
+
+scheduleDate.addEventListener("change", renderSchedule);
+document.getElementById("schedule-clear-date").addEventListener("click", function () {
+  scheduleDate.value = "";
+  renderSchedule();
+  scheduleDate.focus();
+});
+
 // ---------- Playoff bracket (Step 8) ----------
 
 // Make one match: two teams, two scores, and the winner (higher score)
@@ -548,6 +702,8 @@ function selectLeague(leagueId) {
   renderLeagueButtons();
   renderLeagueOverview();
   renderLeagueLeaders();
+  renderHomeGames();
+  renderSchedule();
   renderTeamFilter();
   renderPlayersTable();
   renderStandings();

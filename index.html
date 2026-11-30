@@ -17,6 +17,7 @@
       <button class="nav-link" data-section="players">Players</button>
       <button class="nav-link" data-section="standings">Standings</button>
       <button class="nav-link" data-section="bracket">Playoffs</button>
+      <button class="nav-link" type="button" data-section="schedule">Schedule &amp; Results</button>
     </nav>
   </header>
 
@@ -48,6 +49,21 @@
           <h3>Players</h3>
           <p class="big-number" id="count-players">0</p>
         </div>
+      </div>
+
+      <h2 class="section-title">Schedule &amp; Results</h2>
+      <p class="muted schedule-note">Sample games. Times are in Philippine time (PHT).</p>
+      <div class="cards">
+        <section class="card">
+          <h3>Next Game</h3>
+          <div id="next-game"></div>
+          <button class="league-btn game-link" type="button" data-section="schedule" data-schedule-tab="upcoming">View Full Schedule</button>
+        </section>
+        <section class="card">
+          <h3>Latest Result</h3>
+          <div id="latest-result"></div>
+          <button class="league-btn game-link" type="button" data-section="schedule" data-schedule-tab="final">View All Results</button>
+        </section>
       </div>
 
       <h2 class="section-title">Quick Links</h2>
@@ -200,6 +216,27 @@
         </table>
       </div>
       <p class="muted">PTS = points, REB = rebounds, AST = assists (per game).</p>
+    </section>
+
+    <!-- SCHEDULE & RESULTS -->
+    <section id="schedule" class="section" aria-labelledby="schedule-title">
+      <h2 class="section-title" id="schedule-title" tabindex="-1">Schedule &amp; Results</h2>
+      <p class="muted schedule-note">Sample games. Times are in Philippine time (PHT).</p>
+      <div class="schedule-tabs" role="tablist" aria-label="Game status">
+        <button class="league-btn" id="schedule-tab-upcoming" type="button" role="tab"
+          aria-controls="schedule-games" aria-selected="true" data-game-status="upcoming">Upcoming Games</button>
+        <button class="league-btn" id="schedule-tab-final" type="button" role="tab"
+          aria-controls="schedule-games" aria-selected="false" tabindex="-1" data-game-status="final">Recent Results</button>
+      </div>
+      <div class="controls schedule-filters">
+        <div class="control">
+          <label for="schedule-date">Filter by date</label>
+          <input id="schedule-date" type="date">
+        </div>
+        <button class="league-btn" id="schedule-clear-date" type="button">Clear date</button>
+      </div>
+      <div class="cards schedule-games" id="schedule-games" role="tabpanel"
+        aria-labelledby="schedule-tab-upcoming" aria-live="polite" tabindex="0"></div>
     </section>
 
     <!-- BRACKET -->
