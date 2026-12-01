@@ -3,7 +3,7 @@ import React from "react";
 export default function TeamProfilePage() {
   return (
     <section id="team-profile" className="section" aria-labelledby="team-profile-title">
-      <button className="league-btn" type="button" data-section="standings">Back to Standings</button>
+      <button className="league-btn" type="button" id="team-profile-back">Back to Standings</button>
       <h2 className="section-title team-identity" id="team-profile-title" tabIndex="-1"></h2>
       <p id="team-profile-details"></p>
 

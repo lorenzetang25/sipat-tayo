@@ -111,8 +111,13 @@ export default function LiveNbaPage() {
   useEffect(() => {
     const node = section.current;
     const onVisibility = (event) => setVisible(event.detail);
+    const openGame = (event) => setSelected(event.detail);
     node.addEventListener("visibility-change", onVisibility);
-    return () => node.removeEventListener("visibility-change", onVisibility);
+    node.addEventListener("open-live-game", openGame);
+    return () => {
+      node.removeEventListener("visibility-change", onVisibility);
+      node.removeEventListener("open-live-game", openGame);
+    };
   }, []);
 
   function showGames() {

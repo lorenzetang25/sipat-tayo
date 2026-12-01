@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./assets/style.css";
+import "./assets/nba-dashboard.css";
 
 const root = createRoot(document.getElementById("root"));
 

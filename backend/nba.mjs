@@ -22,6 +22,8 @@ function gameCard(game) {
     scheduled: game.scheduled,
     away: game.away?.name,
     home: game.home?.name,
+    awayAlias: game.away?.alias,
+    homeAlias: game.home?.alias,
     awayScore: game.away?.points ?? game.away_points ?? null,
     homeScore: game.home?.points ?? game.home_points ?? null
   };

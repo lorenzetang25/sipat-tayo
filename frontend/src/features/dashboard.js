@@ -1,4 +1,5 @@
 import { games, nba, playerImage, players, teams } from "../data/basketball.js";
+import { normalizeSearch } from "./nba-view.js";
 
 // ---------- Navigation: show one section at a time ----------
 const navToggle = document.getElementById("nav-toggle");
@@ -27,17 +28,17 @@ function showSection(sectionId) {
     section.classList.remove("active");
   });
   document.getElementById(sectionId).classList.add("active");
-  document.getElementById("live-nba").dispatchEvent(new CustomEvent("visibility-change", {
-    detail: sectionId === "live-nba"
-  }));
+  ["home", "live-nba"].forEach(function (page) {
+    document.getElementById(page).dispatchEvent(new CustomEvent("visibility-change", { detail: sectionId === page }));
+  });
 
   const navSection = sectionId === "game-details" ? gameDetailsSource :
-    sectionId === "team-profile" ? "standings" : sectionId;
+    sectionId === "team-profile" ? teamProfileSource : sectionId;
   siteNav.querySelectorAll(".nav-link").forEach(function (link) {
     if (link.dataset.section === navSection) {
       link.classList.add("active");
       link.setAttribute("aria-current", "page");
-      document.getElementById("nav-current").textContent = "· " + link.textContent;
+      document.getElementById("nav-current").textContent = link.dataset.label;
     } else {
       link.classList.remove("active");
       link.removeAttribute("aria-current");
@@ -69,85 +70,12 @@ document.querySelectorAll("[data-section]").forEach(function (item) {
   });
 });
 
-// ---------- Home summary cards ----------
-function updateSummaryCards() {
-  document.getElementById("count-leagues").textContent = 1;
-  document.getElementById("count-teams").textContent = teams.length;
-  document.getElementById("count-players").textContent = players.length;
-}
-
 // ---------- NBA data ----------
 function getTeamName(teamId) {
   const team = teams.find(function (t) {
     return t.id === teamId;
   });
   return team ? team.name : "Unknown";
-}
-
-function renderLeagueOverview() {
-  document.getElementById("league-title").textContent =
-    nba.name + " Overview";
-
-  const teamList = document.getElementById("league-teams");
-  teamList.innerHTML = "";
-  teams.forEach(function (team) {
-    const li = document.createElement("li");
-    li.textContent = team.name;
-    teamList.appendChild(li);
-  });
-
-  const playerList = document.getElementById("league-players");
-  playerList.innerHTML = "";
-  players.forEach(function (player) {
-    const li = document.createElement("li");
-    li.textContent = player.name + " ";
-    const small = document.createElement("span");
-    small.className = "muted";
-    small.textContent = "(" + getTeamName(player.teamId) + ")";
-    li.appendChild(small);
-    playerList.appendChild(li);
-  });
-}
-
-function renderLeagueLeaders() {
-  document.getElementById("leaders-title").textContent =
-    "League Leaders: " + nba.name;
-  const list = document.getElementById("league-leaders");
-  list.innerHTML = "";
-  const leaders = players.filter(function (player) { return Number.isFinite(player.points); })
-    .sort(function (a, b) { return b.points - a.points || b.gamesPlayed - a.gamesPlayed; })
-    .slice(0, 3);
-
-  if (leaders.length === 0) {
-    const message = document.createElement("li");
-    message.className = "placeholder";
-    message.textContent = "No player statistics available.";
-    list.appendChild(message);
-  }
-
-  leaders.forEach(function (player, index) {
-    const card = document.createElement("li");
-    card.className = "card";
-    if (player.image) {
-      const photo = document.createElement("img");
-      photo.className = "leader-photo";
-      photo.src = player.image;
-      photo.alt = "";
-      photo.addEventListener("error", function () { photo.remove(); });
-      card.appendChild(photo);
-    }
-    const name = document.createElement("h3");
-    name.textContent = "#" + (index + 1) + " " + player.name;
-    card.appendChild(name);
-    const team = document.createElement("p");
-    team.className = "muted";
-    team.textContent = getTeamName(player.teamId);
-    card.appendChild(team);
-    const points = document.createElement("strong");
-    points.textContent = player.points.toFixed(1) + " PPG";
-    card.appendChild(points);
-    list.appendChild(card);
-  });
 }
 
 // ---------- Player statistics ----------
@@ -202,14 +130,14 @@ function appendPlayerCells(row, player, includeTeam) {
 }
 
 function renderPlayersTable() {
-  const searchText = document.getElementById("player-search").value.trim().toLowerCase();
+  const searchText = normalizeSearch(document.getElementById("player-search").value);
   const teamValue = document.getElementById("team-filter").value;
   const sortValue = document.getElementById("sort-by").value;
 
   let list = [...players, ...playerRecords];
 
   list = list.filter(function (player) {
-    return player.name.toLowerCase().includes(searchText);
+    return normalizeSearch(player.name).includes(searchText);
   });
 
   if (teamValue !== "all") {
@@ -410,7 +338,19 @@ function appendTeamIdentity(container, team, namePrefix = "") {
   container.appendChild(name);
 }
 
-function showTeamProfile(team) {
+let teamProfileSource = "standings";
+let teamProfileTrigger;
+const teamProfileBack = document.getElementById("team-profile-back");
+
+teamProfileBack.addEventListener("click", function () {
+  showSection(teamProfileSource);
+  if (teamProfileTrigger?.isConnected) teamProfileTrigger.focus();
+});
+
+function showTeamProfile(team, source = "standings", trigger) {
+  teamProfileSource = source;
+  teamProfileTrigger = trigger;
+  teamProfileBack.textContent = source === "standings" ? "Back to Standings" : source === "teams" ? "Back to Teams" : "Back";
   const title = document.getElementById("team-profile-title");
   title.textContent = "";
   appendTeamIdentity(title, team);
@@ -459,7 +399,7 @@ function renderStandings() {
     button.type = "button";
     button.className = "team-identity team-link";
     appendTeamIdentity(button, team);
-    button.addEventListener("click", function () { showTeamProfile(team); });
+    button.addEventListener("click", function () { showTeamProfile(team, "standings", button); });
     teamCell.appendChild(button);
     row.appendChild(teamCell);
 
@@ -517,7 +457,8 @@ function gameMatchup(game, showLogistics = game.status !== "final", showTipoff =
   const details = document.createElement("div");
   details.className = "game-details";
   const status = document.createElement("strong");
-  status.textContent = isFinal ? "Final" : "Upcoming";
+  status.textContent = isFinal ? "Final" : game.status === "live" ? "In progress at snapshot" :
+    game.status === "upcoming" && gameDateTime(game) >= Date.now() ? "Upcoming" : "Result unavailable";
   const date = document.createElement("time");
   const tipoff = gameDateTime(game);
   if (Number.isFinite(tipoff.getTime())) {
@@ -577,13 +518,13 @@ function renderGameCards(container, list, emptyMessage, source) {
     return;
   }
   list.forEach(function (game) {
-    const card = source === "home" ? gameMatchup(game, false, true) : gameMatchup(game);
-    if (game.status === "final") {
+    const card = gameMatchup(game);
+    if (game.status === "final" || game.status === "upcoming") {
       const button = document.createElement("button");
       button.className = "league-btn game-link game-details-link";
       button.type = "button";
       button.dataset.gameId = game.id;
-      button.textContent = "View Game Details";
+      button.textContent = game.status === "final" ? "View Game Details" : "View Matchup";
       button.setAttribute("aria-label", "View Game Details: " +
         getTeamName(game.awayTeamId) + " at " + getTeamName(game.homeTeamId) + ", " + manilaDate(game));
       button.addEventListener("click", function () { openGameDetails(game.id, source, button); });
@@ -591,13 +532,6 @@ function renderGameCards(container, list, emptyMessage, source) {
     }
     container.appendChild(card);
   });
-}
-
-function renderHomeGames() {
-  renderGameCards(document.getElementById("next-game"), getLeagueGames("upcoming").slice(0, 1),
-    "No upcoming games for this league.");
-  renderGameCards(document.getElementById("latest-result"), getLeagueGames("final").slice(0, 1),
-    "No recent results for this league.", "home");
 }
 
 function renderSchedule() {
@@ -678,24 +612,22 @@ function openGameDetails(gameId, source, trigger) {
   gameDetailsSource = source;
   gameDetailsTrigger = trigger;
   const game = games.find(function (entry) {
-    return entry.id === gameId && entry.leagueId === nba.id && entry.status === "final";
+    return entry.id === gameId && entry.leagueId === nba.id;
   });
   const overview = document.getElementById("game-overview");
   const quarters = document.getElementById("game-quarters");
   const performers = document.getElementById("game-performers");
   quarters.replaceChildren();
   performers.replaceChildren();
-  const leagueTeams = teams;
-  const hasScore = game && [game.homeScore, game.awayScore].every(Number.isInteger) &&
-    [game.homeTeamId, game.awayTeamId].every(function (id) {
-      return leagueTeams.some(function (team) { return team.id === id; });
-    });
+  const hasScore = game?.status === "final" && [game.homeScore, game.awayScore].every(Number.isInteger);
   document.getElementById("game-box-score").hidden = !hasScore;
 
-  if (hasScore) {
+  if (game) {
     overview.replaceChildren(gameMatchup(game, true));
-    renderGameQuarters(game, quarters);
-    renderGamePerformers(game, performers);
+    if (hasScore) {
+      renderGameQuarters(game, quarters);
+      renderGamePerformers(game, performers);
+    }
   } else {
     overview.textContent = "Game details are unavailable.";
   }
@@ -832,10 +764,6 @@ function renderBracket() {
 
 // ---------- Start the website ----------
 function initializeDashboard() {
-  updateSummaryCards();
-  renderLeagueOverview();
-  renderLeagueLeaders();
-  renderHomeGames();
   renderSchedule();
   renderTeamFilter();
   renderPlayersTable();
@@ -844,3 +772,33 @@ function initializeDashboard() {
 }
 
 initializeDashboard();
+
+// React controls use the same navigation and detail views as the existing pages.
+document.addEventListener("nba-navigate", function (event) {
+  const { section, gameId, teamId, playerName, sort, liveGame, trigger } = event.detail;
+  const source = document.querySelector(".section.active")?.id;
+  const backTo = source === "game-details" ? gameDetailsSource :
+    source === "team-profile" ? teamProfileSource : source ?? "home";
+  setNavOpen(false);
+  if (liveGame) {
+    showSection("live-nba");
+    document.getElementById("live-nba").dispatchEvent(new CustomEvent("open-live-game", { detail: liveGame }));
+  } else if (gameId) {
+    openGameDetails(gameId, backTo, trigger);
+  } else if (teamId) {
+    const team = teams.find(function (entry) { return entry.id === teamId; });
+    if (team) showTeamProfile(team, backTo, trigger);
+  } else if (playerName || section === "players") {
+    showSection("players");
+    document.getElementById("player-search").value = playerName ?? "";
+    document.getElementById("team-filter").value = "all";
+    document.getElementById("sort-by").value = sort ?? "points";
+    renderPlayersTable();
+    document.getElementById("player-search").focus();
+  } else if (section) {
+    showSection(section);
+    const heading = document.getElementById(section).querySelector("h1, h2");
+    heading.tabIndex = -1;
+    heading.focus();
+  }
+});

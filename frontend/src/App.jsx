@@ -9,6 +9,8 @@ import SchedulePage from "./pages/SchedulePage.jsx";
 import GameDetailsPage from "./pages/GameDetailsPage.jsx";
 import PlayoffsPage from "./pages/PlayoffsPage.jsx";
 import LiveNbaPage from "./pages/LiveNbaPage.jsx";
+import TeamsPage from "./pages/TeamsPage.jsx";
+import PredictionsPage from "./pages/PredictionsPage.jsx";
 
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
         <GameDetailsPage />
         <PlayoffsPage />
         <LiveNbaPage />
+        <TeamsPage />
+        <PredictionsPage />
       </main>
       <SiteFooter />
     </>
