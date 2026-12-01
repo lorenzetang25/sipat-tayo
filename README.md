@@ -25,7 +25,7 @@ Open **Live NBA** in the site. The season snapshot starts even if `backend/.env`
 
 The game list covers today and yesterday in NBA Eastern time. An open live matchup refreshes every 15 seconds, subject to the provider's update cadence and your plan's API allowance. The cache is in memory. The site does not store a separate archive of plays.
 
-Run `node --test backend/nba.test.mjs` to test the integration without a key.
+Run `node --test backend/nba.test.mjs backend/game-data.test.mjs` to test the live integration and archived box scores without a key.
 
 ## Where to edit
 
@@ -33,6 +33,7 @@ Run `node --test backend/nba.test.mjs` to test the integration without a key.
 - `frontend/src/components/` holds the header and footer.
 - `frontend/src/assets/style.css` contains the existing styles.
 - `frontend/src/data/nba-2026-27.json` contains the teams, active rosters, regular-season schedule, and completed box-score summaries.
+- `frontend/public/game-data/` holds the archived details for completed snapshot games, one JSON file per NBA game ID. The Game Details page loads a single file when opened.
 - `frontend/src/data/nba-season.js` sets the season label and snapshot date.
 - `frontend/src/features/dashboard.js` handles navigation, filtering, game details, and player editing after React mounts the page.
 
@@ -41,3 +42,7 @@ Run `node --test backend/nba.test.mjs` to test the integration without a key.
 Use the [official NBA team directory](https://www.nba.com/teams) and each team's profile for its standings, arena, and current roster. Use the [NBA schedule](https://www.nba.com/schedule) and official box scores for game IDs, UTC tipoffs, scores, and game-day player teams. Save the updated records in the season JSON before changing the last-updated date.
 
 Team and player IDs come from the NBA. Season averages are calculated from completed regular-season box scores across all teams a player represented. Keep each historical performer's game-day team ID when updating an active roster. Use `null` for unavailable stats. Add `playoffRound` to confirmed postseason games only.
+
+Game Details uses the [official NBA box scores and play-by-play](https://www.nba.com/schedule) for the archived snapshot. True shooting percentage is calculated from points, field-goal attempts, and free-throw attempts as `PTS / (2 × (FGA + 0.44 × FTA))`. For games outside the archive, the configured Live NBA feed supplies the score, clock, and available plays. The page displays unavailable team or player stats as missing.
+
+Each archived play is stored in a compact row ordered as ID, period, clock, team ID, player ID, type, subtype, description, away score, and home score. The file is chronological, and the UI reverses it for the newest-first feed.

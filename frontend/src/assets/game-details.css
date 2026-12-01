@@ -1,0 +1,108 @@
+﻿/* Match center */
+.match-back { min-height: 38px; padding: 6px 14px; margin-bottom: 8px; }
+.match-page-heading, .match-tabs, .comparison-teams, .play-meta {
+  display: flex; align-items: center; gap: 12px;
+}
+.match-page-heading { margin: 0 0 15px; }
+.match-page-heading h2 { margin: 0; font-size: 1.8rem; letter-spacing: -.035em; }
+.match-page-heading > span { color: var(--muted); font-size: .85rem; }
+.match-dashboard .nba-main-column { gap: 12px; }
+.match-scoreboard {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center;
+  gap: 10px; padding: 18px 14px;
+}
+.match-side, .match-metadata { display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; }
+.match-side .nba-team-mark { width: 57px; height: 57px; font-size: .83rem; }
+.match-side > strong { font-size: .9rem; line-height: 1.25; overflow-wrap: anywhere; }
+.match-side small, .match-metadata small, .match-metadata time { color: var(--muted); font-size: .75rem; }
+.match-score { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.match-loser .match-score { color: #97a6be; }
+.match-winner .match-score { color: #a3ceff; }
+.match-state { border-radius: 5px; padding: 3px 8px; background: var(--orange-soft); color: #a7d0ff; font-size: .78rem; }
+.match-state.match-live { color: #8de6b2; }
+.match-metadata > span { font-size: .78rem; font-weight: 700; }
+.match-tabs {
+  margin-top: 2px; border-bottom: 1px solid var(--border); gap: 0; overflow-x: auto;
+  scrollbar-width: thin;
+}
+.match-tabs button {
+  min-height: 44px; min-width: 75px; padding: 8px 15px; background: transparent; border: 0;
+  border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+}
+.match-tabs button:hover, .match-tabs button[aria-selected="true"] { color: #a7d0ff; }
+.match-tabs button[aria-selected="true"] { border-color: var(--orange); }
+.match-tabs button:focus-visible { outline-offset: -4px; }
+.match-dashboard [role="tabpanel"] { min-width: 0; }
+.game-summary-stack { display: grid; gap: 12px; }
+.game-detail-panel h3 { margin: 0 0 10px; font-size: 1rem; }
+.game-detail-panel .panel-heading h3 { margin: 0; }
+.game-detail-panel > .muted { margin: 4px 0; }
+.game-detail-panel .table-wrap { margin-bottom: 0; border: 1px solid var(--border); border-radius: 6px; }
+.quarter-table th, .quarter-table td { padding: 7px 10px; text-align: center; font-size: .82rem; }
+.quarter-table th:first-child { text-align: left; }
+.quarter-table td:last-child { color: #a7d0ff; }
+.comparison-teams { justify-content: space-between; }
+.comparison-teams span { display: inline-flex; align-items: center; gap: 6px; font-weight: 750; }
+.comparison-stat { margin-top: 9px; }
+.comparison-stat > div:first-child { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; font-size: .78rem; }
+.comparison-stat strong:last-child { text-align: right; }
+.comparison-stat > div > span { color: var(--muted); }
+.comparison-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 3px; }
+.comparison-bars span { display: flex; background: #202c40; border-radius: 4px; height: 4px; }
+.comparison-bars span:first-child { justify-content: flex-end; }
+.comparison-bars i { background: #599eff; border-radius: inherit; }
+.comparison-bars span:last-child i { background: #8ba6c9; }
+.game-information, .box-overall {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr)); gap: 8px 12px; margin: 0;
+}
+.game-information dt, .box-overall dt { color: var(--muted); font-size: .72rem; }
+.game-information dd, .box-overall dd { margin: 2px 0 0; font-size: .84rem; font-weight: 700; }
+.box-source { margin: 10px 0 0; font-size: .78rem; }
+.performer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+.box-performer { display: grid; gap: 3px; border: 1px solid var(--border); border-radius: 6px; padding: 9px; }
+.box-performer > small { color: var(--muted); }
+.box-performer > strong { color: #a7d0ff; font-size: .82rem; }
+.team-box h3 { display: flex; align-items: center; gap: 8px; }
+.team-box .box-overall { margin-bottom: 14px; }
+.team-box .table-wrap + .table-wrap { margin-top: 12px; }
+.team-box-table { border-collapse: separate; border-spacing: 0; }
+.team-box-table th, .team-box-table td { white-space: nowrap; text-align: right; padding: 6px 8px; }
+.team-box-table thead th { color: var(--muted); font-size: .72rem; }
+.team-box-table td { font-weight: 700; font-variant-numeric: tabular-nums; font-size: .82rem; }
+.team-box-table th:first-child { position: sticky; left: 0; z-index: 1; min-width: 150px; text-align: left; background: #182335; border-right: 1px solid var(--border); }
+.team-box-table .plus-positive { color: #8de6b2; }
+.team-box-table .plus-negative { color: #ffa5aa; }
+.box-player-identity {
+  display: flex; align-items: center; gap: 6px; padding: 0; color: inherit; background: transparent;
+  border: 0; text-align: left; font: inherit;
+}
+button.box-player-identity { cursor: pointer; }
+button.box-player-identity:hover { color: var(--orange); }
+.box-player-identity strong { display: block; line-height: 1.15; font-size: .8rem; white-space: normal; }
+.box-player-identity small { display: block; color: var(--muted); font-size: .67rem; }
+.box-player-identity .nba-player-photo { flex: none; width: 31px; height: 31px; }
+.game-play-list { list-style: none; margin: 0; padding: 0; }
+.play-separator, .game-play { border-top: 1px solid var(--border); }
+.play-separator {
+  display: flex; justify-content: space-between; gap: 6px; background: #152238; padding: 7px;
+  color: #b4d6ff; font-size: .76rem;
+}
+.game-play { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 9px; padding: 8px 2px; }
+.game-play-copy { display: grid; gap: 2px; font-size: .82rem; }
+.game-play-copy > small { font-size: .69rem; }
+.play-meta { justify-content: space-between; color: var(--muted); font-size: .72rem; }
+.play-meta strong { color: #a7d0ff; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 530px) {
+  .match-back { min-height: 44px; }
+  .match-scoreboard { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr); padding: 12px 6px; gap: 5px; }
+  .match-side .nba-team-mark { width: 42px; height: 42px; }
+  .match-side > strong { font-size: .76rem; }
+  .match-side small, .match-metadata time, .match-metadata small { font-size: .67rem; }
+  .match-tabs button { min-width: 64px; padding-inline: 10px; }
+  .team-box-table th:first-child { min-width: 108px; max-width: 124px; }
+  .box-player-identity .nba-player-photo { width: 25px; height: 25px; }
+  .quarter-table th, .quarter-table td { padding: 5px 7px; }
+}
+

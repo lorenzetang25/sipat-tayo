@@ -20,6 +20,7 @@ function gameCard(game) {
     id: game.id,
     status: gameStatus(game.status),
     scheduled: game.scheduled,
+    venue: game.venue?.name,
     away: game.away?.name,
     home: game.home?.name,
     awayAlias: game.away?.alias,
@@ -31,25 +32,38 @@ function gameCard(game) {
 
 export function normalizePlayByPlay(game, fallback) {
   const plays = [...(game.periods ?? game.quarters ?? []), ...(game.overtimes ?? [])]
-    .flatMap((period) => (period.events ?? []).map((event) => ({
-      id: event.id,
-      sequence: event.sequence ?? event.number ?? 0,
-      period: period.sequence ?? period.number,
-      clock: event.clock_decimal ?? event.clock,
-      description: event.description,
-      awayScore: event.away_points,
-      homeScore: event.home_points
-    }))).sort((a, b) => b.sequence - a.sequence);
+    .flatMap((period) => (period.events ?? []).map((event) => {
+      const player = event.statistics?.find((entry) => entry.player)?.player;
+      const reference = Number(player?.reference);
+      return {
+        id: event.id,
+        sequence: event.sequence ?? event.number ?? 0,
+        period: period.sequence ?? period.number,
+        clock: event.clock_decimal ?? event.clock,
+        description: event.description,
+        type: event.event_type,
+        teamAlias: event.attribution?.alias ?? event.possession?.alias,
+        playerId: Number.isSafeInteger(reference) && reference > 0 ? reference : null,
+        playerName: player?.full_name,
+        awayScore: event.away_points,
+        homeScore: event.home_points
+      };
+    })).sort((a, b) => b.sequence - a.sequence);
   const latest = plays[0];
   const lastScore = plays.find((play) => Number.isInteger(play.homeScore) && Number.isInteger(play.awayScore));
   const card = gameCard(game);
+  const halftime = card.status === "live" && Math.max(game.quarter ?? 0, latest?.period ?? 0) === 2 &&
+    /end of (?:the )?2nd (?:quarter|period)|halftime/i.test(latest?.description ?? "");
 
   return {
     id: fallback.id,
-    status: game.status ? card.status : fallback.status,
+    status: halftime ? "halftime" : game.status ? card.status : fallback.status,
     scheduled: card.scheduled ?? fallback.scheduled,
+    venue: card.venue ?? fallback.venue,
     home: card.home ?? fallback.home,
     away: card.away ?? fallback.away,
+    homeAlias: card.homeAlias ?? fallback.homeAlias,
+    awayAlias: card.awayAlias ?? fallback.awayAlias,
     homeScore: card.homeScore ?? lastScore?.homeScore ?? fallback.homeScore,
     awayScore: card.awayScore ?? lastScore?.awayScore ?? fallback.awayScore,
     period: Math.max(game.quarter ?? 0, latest?.period ?? 0),
@@ -112,7 +126,7 @@ export function createNbaFeed({ apiKey, accessLevel = "trial", fetchData = fetch
         return { ...game, plays: [] };
       }
       const data = await provider(`games/${id}/pbp`);
-      return normalizePlayByPlay(data.game ?? data, game);
+      return normalizePlayByPlay(data.game ? { ...data, ...data.game } : data, game);
     });
   }
 

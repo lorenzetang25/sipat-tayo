@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createNbaFeed } from "./nba.mjs";
 
 const dist = new URL("../frontend/dist/", import.meta.url);
-const types = { html: "text/html", js: "text/javascript", css: "text/css" };
+const types = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
 const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const gamePath = new RegExp(`^/api/nba/games/(${uuid})$`, "i");
 
@@ -32,7 +32,8 @@ export function makeServer(feed) {
     }
 
     const file = path === "/" || path === "/index.html" ? "index.html" : path.slice(1);
-    if (file !== "index.html" && !/^assets\/[\w.-]+\.(css|js)$/.test(file)) {
+    if (file !== "index.html" && !/^assets\/[\w.-]+\.(css|js)$/.test(file) &&
+      !/^game-data\/\d{10}\.json$/.test(file)) {
       return sendJson(response, 404, { error: "Page not found." });
     }
     try {

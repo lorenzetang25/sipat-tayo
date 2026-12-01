@@ -1,9 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createNbaFeed } from "./nba.mjs";
+import { createNbaFeed, normalizePlayByPlay } from "./nba.mjs";
 import { makeServer } from "./server.mjs";
 
 const id = "5274e445-32fb-4235-b2f4-2a8459d86fe3";
+
+test("the live feed preserves play identity and reports verified halftime", () => {
+  const game = { status: "inprogress", quarter: 2, periods: [{ sequence: 2, events: [
+    { id: "made", sequence: 1, description: "Made three-pointer", event_type: "threepointmade",
+      attribution: { alias: "LAL" }, statistics: [{ player: { reference: "1629029", full_name: "Luka Doncic" } }] },
+    { id: "end", sequence: 2, description: "End of 2nd Quarter", clock: "00:00", home_points: 61, away_points: 60 }
+  ] }] };
+  const result = normalizePlayByPlay(game, { id, homeAlias: "LAL", awayAlias: "GSW" });
+  assert.equal(result.status, "halftime");
+  assert.equal(result.homeAlias, "LAL");
+  assert.equal(result.homeScore, 61);
+  assert.equal(result.plays[1].playerId, 1629029);
+  assert.equal(result.plays[1].teamAlias, "LAL");
+  assert.equal(result.plays[1].type, "threepointmade");
+});
 
 test("shared feed loads the Eastern schedule and follows a game from Live to Final", async () => {
   let now = Date.parse("2026-12-02T02:00:00Z");

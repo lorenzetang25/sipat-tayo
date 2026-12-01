@@ -140,6 +140,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .nba-search-results p { margin: 8px; font-size: .88rem; }
 
 .nav { gap: 4px; }
+.nav-toggle { color: var(--text); }
 .nav-link {
   display: flex;
   align-items: center;

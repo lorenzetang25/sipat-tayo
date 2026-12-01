@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./assets/style.css";
 import "./assets/nba-dashboard.css";
+import "./assets/game-details.css";
 
 const root = createRoot(document.getElementById("root"));
 
