@@ -1,8 +1,8 @@
 ﻿import React, { useEffect, useRef, useState } from "react";
-import { games, nba, players } from "../data/basketball.js";
+import { games, nba } from "../data/basketball.js";
+import HomePlayerRankings from "../components/HomePlayerRankings.jsx";
 import ActivityFeed from "../components/NbaActivityFeed.jsx";
-import { lastUpdated } from "../data/nba-season.js";
-import { PlayerPhoto, TeamMark } from "../components/NbaVisuals.jsx";
+import { TeamMark } from "../components/NbaVisuals.jsx";
 import { dateKey, navigate, shiftDay, teamById, tipoffTime } from "../features/nba-view.js";
 
 const dayFormat = new Intl.DateTimeFormat("en-PH", { weekday: "short", timeZone: "UTC" });
@@ -15,7 +15,6 @@ for (const game of games) {
   gameDates.get(date).push(game);
 }
 const finals = games.filter((game) => game.status === "final").toReversed();
-const categories = { points: "PPG", rebounds: "RPG", assists: "APG" };
 
 function openGame(event, game, liveGame) {
   navigate(liveGame?.status === "live" ? { liveGame, gameId: game.id, trigger: event.currentTarget } : { gameId: game.id, trigger: event.currentTarget });
@@ -60,16 +59,20 @@ function ScoreCard({ game, liveGame }) {
   const awayScore = liveGame?.awayScore ?? game.awayScore;
   const homeScore = liveGame?.homeScore ?? game.homeScore;
   return (
-    <button className="nba-score-card" type="button" onClick={(event) => openGame(event, game, liveGame)}>
+    <div className="nba-score-card">
+      <button className="score-card-open" type="button"
+        aria-label={"Game details: " + away.name + " at " + home.name} onClick={(event) => openGame(event, game, liveGame)} />
       <span className="score-card-top"><span className={liveGame ? "score-status is-live" : "score-status"}>{status}</span>
         <time dateTime={game.tipoff}>{tipoffTime.format(new Date(game.tipoff))}</time></span>
       {[[away, awayScore, homeScore], [home, homeScore, awayScore]].map(([team, score, other]) => (
         <span className={"score-card-team" + (final && score > other ? " is-winner" : "")} key={team.id}>
-          <TeamMark team={team} /><span>{team.name}</span>
+          <button className="team-card-link" type="button" onClick={(event) => navigate({ teamId: team.id, trigger: event.currentTarget })}>
+            <TeamMark team={team} /><span>{team.name}</span>
+          </button>
           <strong>{score ?? "–"}{final && score > other && <span className="winner-caret" aria-label="Winner">▸</span>}</strong>
         </span>
       ))}
-    </button>
+    </div>
   );
 }
 
@@ -92,32 +95,6 @@ function DateRail({ selected, onSelect, today }) {
   );
 }
 
-function Leaderboard() {
-  const [category, setCategory] = useState("points");
-  const leaders = players.filter((player) => Number.isFinite(player[category]))
-    .sort((a, b) => b[category] - a[category] || b.gamesPlayed - a.gamesPlayed).slice(0, 3);
-  return (
-    <section className="nba-panel nba-leaders" aria-labelledby="nba-leaders-title">
-      <div className="panel-heading"><h2 id="nba-leaders-title">League Leaders</h2>
-        <button type="button" className="nba-text-button" onClick={() => navigate({ section: "players", sort: category })}>View all players <span aria-hidden="true">↗</span></button></div>
-      <div className="nba-segments" aria-label="Stat category">
-        {Object.entries(categories).map(([key, label]) => <button key={key} type="button" aria-pressed={key === category}
-          onClick={() => setCategory(key)}>{label}</button>)}
-      </div>
-      <ol className="leader-track">
-        {leaders.map((player, index) => (
-          <li key={player.id}><button type="button" className="nba-leader" onClick={() => navigate({ playerName: player.name })}>
-            <span className="leader-top"><span className="leader-rank">{String(index + 1).padStart(2, "0")}</span><TeamMark team={teamById.get(player.teamId)} /></span>
-            <PlayerPhoto image={player.image} name={player.name} />
-            <strong>{player.name}</strong>
-            <span className="leader-value">{player[category].toFixed(1)} <small>{categories[category]}</small></span>
-          </button></li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 export default function HomePage() {
   const section = useRef(null);
   const today = dateKey();
@@ -130,7 +107,6 @@ export default function HomePage() {
     <section id="home" className="section active nba-home" ref={section}>
       <div className="nba-page-heading">
         <div><h1>NBA Dashboard</h1><p>{nba.season} Regular Season</p></div>
-        <span className="snapshot-label"><span className="snapshot-dot" /> Snapshot · <time dateTime={lastUpdated}>{lastUpdated}</time></span>
       </div>
       <div className="nba-dashboard">
         <div className="nba-main-column">
@@ -152,7 +128,7 @@ export default function HomePage() {
               <h2>{label}</h2><ScoreCard game={game} />
             </section>)}
           </div>
-          <Leaderboard />
+          <HomePlayerRankings />
         </div>
         <ActivityFeed />
       </div>

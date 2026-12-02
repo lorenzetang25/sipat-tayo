@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import NbaActivityFeed from "../components/NbaActivityFeed.jsx";
 import { GameSummary, TeamBoxScore } from "../components/GameBoxScore.jsx";
 import GamePlayFeed from "../components/GamePlayFeed.jsx";
+import { PregameComparison, PregameTeam, usePregameTeam } from "../components/PregameLineups.jsx";
 import { TeamMark } from "../components/NbaVisuals.jsx";
+import { archivedPlays, useArchivedBox } from "../features/nba-archive.js";
 import { useFeed } from "../features/nba-feed.js";
 import { formatClock, matchesLiveGame, periodName, teamFor } from "../features/game-details.js";
-import { dateKey, shiftDay } from "../features/nba-view.js";
+import { dateKey, navigate, shiftDay, teamById } from "../features/nba-view.js";
 
 const dateFormat = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short"
@@ -15,22 +17,6 @@ const statuses = {
   postponed: "Postponed", delayed: "Delayed", cancelled: "Cancelled", suspended: "Suspended"
 };
 
-function useArchivedBox(game) {
-  const [box, setBox] = useState(null);
-  const [loading, setLoading] = useState(game?.status === "final");
-  useEffect(() => {
-    if (game?.status !== "final") return;
-    const controller = new AbortController();
-    fetch(import.meta.env.BASE_URL + "game-data/" + game.id + ".json", { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (!controller.signal.aborted && data?.id === game.id) setBox(data); })
-      .catch(() => {})
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [game]);
-  return { box, loading };
-}
-
 function MatchSide({ team, box, score, isFinal, winner }) {
   const [wins, losses] = [box?.wins ?? team.wins, box?.losses ?? team.losses];
   const record = Number.isFinite(wins) && Number.isFinite(losses) ? wins + "–" + losses : "Record unavailable";
@@ -38,7 +24,8 @@ function MatchSide({ team, box, score, isFinal, winner }) {
   return (
     <div className={"match-side" + style}>
       <TeamMark team={team} />
-      <strong>{team.name}</strong>
+      {teamById.has(team.id) ? <button type="button" className="match-team-link"
+        onClick={(event) => navigate({ teamId: team.id, trigger: event.currentTarget })}>{team.name}</button> : <strong>{team.name}</strong>}
       <small>{record}</small>
       {score != null && <span className="match-score">{score}</span>}
     </div>
@@ -68,13 +55,19 @@ function MatchScoreboard({ game, away, home, box, gameDate }) {
 function GameView({ snapshot, liveGame, visible }) {
   const heading = useRef(null);
   const [tab, setTab] = useState(snapshot?.status === "upcoming" && !liveGame ? "game" : "feed");
-  const { box, loading } = useArchivedBox(snapshot);
+  const [feedFinished, setFeedFinished] = useState(false);
+  const { box: archivedBox, loading } = useArchivedBox(snapshot);
   const today = dateKey();
-  const lookupLive = visible && !liveGame && snapshot?.status !== "final" && !!snapshot?.tipoff &&
-    [today, shiftDay(today, -1)].includes(dateKey(snapshot.tipoff));
-  const { data: liveSchedule } = useFeed("/api/nba/games", lookupLive, 60000);
+  const lookupLive = visible && !feedFinished && !liveGame && snapshot?.status !== "final" && !!snapshot?.tipoff &&
+    [today, shiftDay(today, -1), shiftDay(today, 1)].includes(dateKey(snapshot.tipoff));
+  const scheduleFeed = useFeed("/api/nba/games", lookupLive, 60000);
+  const liveSchedule = scheduleFeed.data;
   const providerGame = liveGame ?? liveSchedule?.find((entry) => matchesLiveGame(snapshot, entry));
-  const { data, error } = useFeed("/api/nba/games/" + providerGame?.id, visible && !!providerGame, 15000, true);
+  const detailFeed = useFeed("/api/nba/games/" + providerGame?.id, visible && !!providerGame, 15000, true);
+  const { data, error } = detailFeed;
+  useEffect(() => {
+    if (data?.status === "final") setFeedFinished(true);
+  }, [data?.status]);
   const live = data ?? providerGame;
   const tipoff = snapshot?.tipoff ?? live?.scheduled;
   const past = snapshot?.status === "upcoming" && Date.parse(tipoff) < Date.now();
@@ -87,9 +80,13 @@ function GameView({ snapshot, liveGame, visible }) {
   };
   const away = teamFor(snapshot?.awayTeamId, live?.awayAlias, live?.away);
   const home = teamFor(snapshot?.homeTeamId, live?.homeAlias, live?.home);
+  const box = archivedBox ?? live?.box;
+  const beforeGame = status !== "final" && !["live", "halftime"].includes(status);
+  const useSeasonStats = beforeGame || (status !== "final" && !box?.home?.stats && !box?.away?.stats);
+  const awayPregame = usePregameTeam(away, game, live?.box?.away, live?.injuries ?? [], live?.awayRoster, useSeasonStats);
+  const homePregame = usePregameTeam(home, game, live?.box?.home, live?.injuries ?? [], live?.homeRoster, useSeasonStats);
   const gameDate = Number.isFinite(Date.parse(tipoff)) ? dateFormat.format(new Date(tipoff)) + " PHT" : "Date unavailable";
-  const plays = box?.plays ? box.plays.toReversed().map(([id, period, clock, teamId, playerId, type, subType, description, awayScore, homeScore]) =>
-    ({ id, period, clock, teamId, playerId, type, subType, description, awayScore, homeScore })) : live?.plays ?? [];
+  const plays = box?.plays ? archivedPlays(box) : live?.plays ?? [];
   const tabs = [["feed", "Feed"], ["game", "Game"], ["away", away.abbreviation], ["home", home.abbreviation]];
 
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
@@ -110,10 +107,21 @@ function GameView({ snapshot, liveGame, visible }) {
       <div className="match-page-heading">
         <h2 id="game-details-title" ref={heading} tabIndex={-1}>Games</h2>
         <span>{away.abbreviation} at {home.abbreviation}</span>
+        {status !== "final" && (providerGame || lookupLive) && (
+          <button type="button" className="league-btn matchup-refresh" disabled={detailFeed.loading || scheduleFeed.loading}
+            onClick={providerGame ? detailFeed.refresh : scheduleFeed.refresh}>
+            {detailFeed.loading || scheduleFeed.loading ? "Refreshing…" : "Refresh"}
+          </button>
+        )}
       </div>
       <div className="nba-dashboard match-dashboard">
         <div className="nba-main-column">
           <MatchScoreboard game={game} away={away} home={home} box={box} gameDate={gameDate} />
+          {status !== "final" && <p className="muted matchup-update">
+            {data?.updatedAt ? "Last successful feed update " + dateFormat.format(new Date(data.updatedAt)) + " PHT." :
+              "Showing saved season data. No verified feed update yet."}
+            {(error || scheduleFeed.error || data?.partial) && " Some feed information is unavailable."}
+          </p>}
           <div className="match-tabs" role="tablist" aria-label="Game details">
             {tabs.map(([key, label], index) => (
               <button key={key} id={"match-tab-" + key} type="button" role="tab" aria-controls="match-tab-panel"
@@ -124,9 +132,13 @@ function GameView({ snapshot, liveGame, visible }) {
           <div role="tabpanel" id="match-tab-panel" aria-labelledby={"match-tab-" + tab} tabIndex={0}>
             {tab === "feed" && <GamePlayFeed plays={plays} game={game} away={away} home={home} box={box}
               loading={loading || (!!providerGame && !data && !error)} error={error} />}
-            {tab === "game" && <GameSummary game={game} away={away} home={home} box={box} gameDate={gameDate} />}
-            {tab === "away" && <TeamBoxScore team={away} box={box?.away} />}
-            {tab === "home" && <TeamBoxScore team={home} box={box?.home} />}
+            {tab === "game" && (useSeasonStats ?
+              <div className="game-summary-stack"><PregameComparison away={awayPregame} home={homePregame} injuriesUpdatedAt={live?.injuriesUpdatedAt} /></div> :
+              <GameSummary game={game} away={away} home={home} box={box} gameDate={gameDate} />)}
+            {tab === "away" && (useSeasonStats ?
+              <PregameTeam data={awayPregame} injuriesUpdatedAt={live?.injuriesUpdatedAt} /> : <TeamBoxScore team={away} box={box?.away} />)}
+            {tab === "home" && (useSeasonStats ?
+              <PregameTeam data={homePregame} injuriesUpdatedAt={live?.injuriesUpdatedAt} /> : <TeamBoxScore team={home} box={box?.home} />)}
           </div>
         </div>
         <NbaActivityFeed excludeGameId={snapshot?.id} />

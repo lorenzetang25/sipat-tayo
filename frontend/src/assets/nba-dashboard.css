@@ -164,7 +164,7 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 
 .container {
   max-width: 1510px;
-  min-height: calc(100vh - 155px);
+  min-height: calc(100vh - 68px);
   padding: 22px 28px 34px;
 }
 .section-title { border: 0; padding-left: 0; color: var(--text); }
@@ -176,7 +176,6 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 th { background: #182335; color: var(--text); }
 tbody tr:nth-child(even) { background: #151e2d; }
 tbody tr:hover { background: #182940; }
-.site-footer { color: var(--muted); background: transparent; border: 0; border-top: 1px solid var(--border); }
 .champion { background: #172235; color: var(--text); }
 
 #home.active { display: block; }
@@ -194,7 +193,6 @@ tbody tr:hover { background: #182940; }
   margin: 0 0 5px;
 }
 .nba-page-heading p { color: var(--muted); margin: 0; font-size: .9rem; }
-.snapshot-label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .76rem; }
 .snapshot-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--orange); flex: none; }
 
 .nba-dashboard {
@@ -239,7 +237,7 @@ tbody tr:hover { background: #182940; }
 .date-item:hover, .today-button:hover, .date-arrow:hover, .nba-segments button:hover { background: #1a2b43; }
 .date-arrow { flex: 0 0 28px; padding: 0; font-size: 1.3rem; }
 
-.score-track, .leader-track {
+.score-track {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: max(190px, calc((100% - 16px) / 3));
@@ -250,8 +248,8 @@ tbody tr:hover { background: #182940; }
   scroll-snap-type: x proximity;
 }
 .score-track { margin-top: 9px; }
-.score-track > *, .leader-track > * { scroll-snap-align: start; }
-.nba-score-card, .nba-leader {
+.score-track > * { scroll-snap-align: start; }
+.nba-score-card {
   display: block;
   width: 100%;
   background: #0d1522;
@@ -262,7 +260,7 @@ tbody tr:hover { background: #182940; }
   text-align: left;
   cursor: pointer;
 }
-.nba-score-card:hover, .nba-leader:hover, .nba-directory-team:hover { border-color: #519cff; background: #152337; }
+.nba-score-card:hover, .nba-directory-team:hover { border-color: #519cff; background: #152337; }
 .score-card-top {
   display: flex;
   align-items: center;
@@ -293,10 +291,10 @@ tbody tr:hover { background: #182940; }
 
 .nba-segments { display: flex; flex-wrap: wrap; gap: 4px; margin: 9px 0; }
 .nba-segments button { padding: 4px 8px; min-height: 31px; font-size: .73rem; font-weight: 700; }
-.leader-track { grid-auto-columns: max(135px, calc((100% - 16px) / 3)); list-style: none; margin: 0; }
-.nba-leader { display: grid; justify-items: center; gap: 5px; height: 100%; text-align: center; }
-.leader-top { display: flex; width: 100%; align-items: center; justify-content: space-between; }
-.leader-rank { color: #8abaff; font-size: .75rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+
+
+
 .nba-player-photo {
   position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px;
   border-radius: 50%; overflow: hidden;
@@ -306,9 +304,9 @@ tbody tr:hover { background: #182940; }
 .nba-team-mark img { object-fit: contain; }
 .nba-player-photo img { object-fit: cover; object-position: center top; }
 .nba-team-mark img[data-loaded="false"], .nba-player-photo img[data-loaded="false"] { visibility: hidden; }
-.nba-leader strong { font-size: .8rem; overflow-wrap: anywhere; }
-.leader-value { font-size: 1.05rem; font-weight: 800; color: #a0ccff; }
-.leader-value small { font-size: .62rem; color: var(--muted); }
+
+
+
 
 .activity-caption { margin: 4px 0; font-size: .75rem; }
 .activity-list { display: grid; gap: 0; }
@@ -362,6 +360,7 @@ tbody tr:hover { background: #182940; }
   .nba-topbar { grid-column: 1 / -1; min-height: 55px; padding: 6px 14px; border-top: 1px solid var(--border); }
   .nba-search input, .nba-segments button, .today-button, .nba-text-button { min-height: 44px; }
   .container { padding: 17px 14px 26px; }
+  .container { min-height: calc(100vh - 111px); }
 }
 
 @media (max-width: 530px) {
@@ -375,7 +374,7 @@ tbody tr:hover { background: #182940; }
   .date-item { padding-inline: 0; }
   .date-item strong { font-size: .65rem; }
   .score-track { grid-auto-columns: min(78%, 225px); }
-  .leader-track { grid-auto-columns: max(120px, calc(47% - 6px)); }
+
   .featured-games { gap: 7px; }
   .featured-game .nba-score-card { padding: 6px; }
   .featured-game .score-card-team { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 3px; }

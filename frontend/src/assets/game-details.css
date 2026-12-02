@@ -6,6 +6,25 @@
 .match-page-heading { margin: 0 0 15px; }
 .match-page-heading h2 { margin: 0; font-size: 1.8rem; letter-spacing: -.035em; }
 .match-page-heading > span { color: var(--muted); font-size: .85rem; }
+.matchup-refresh { margin-left: auto; }
+.matchup-update { margin: -4px 0 0; font-size: .75rem; }
+.pregame-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pregame-lineup, .pregame-injuries { min-width: 0; }
+.pregame-team h4, .pregame-comparison h4 { margin: 8px 0 4px; font-size: .9rem; }
+.pregame-lineup h4 { display: flex; gap: 6px; align-items: center; }
+.pregame-lineup-label { margin: 3px 0; font-size: .8rem; font-weight: 700; color: #a7d0ff; }
+.pregame-team .muted, .pregame-comparison .muted { margin: 4px 0 8px; font-size: .75rem; }
+.pregame-player-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--border); }
+.pregame-player-row > div { min-width: 0; }
+.pregame-stat-caption { display: block; margin-left: 36px !important; }
+.pregame-table { margin: 0; }
+.pregame-team .box-table-wrap { margin: 7px 0 10px; }
+.availability-badge { padding: 2px 5px; border-radius: 4px; background: #263143; color: #c1ccdc; font-size: .67rem; font-weight: 700; flex: none; }
+.status-available, .status-probable { color: #92e9b7; background: #14352b; }
+.status-questionable { color: #f3d884; background: #39321c; }
+.status-doubtful { color: #ffc084; background: #3e2c20; }
+.status-out { color: #ffadb2; background: #40242d; }
+.pregame-comparison-table th, .pregame-comparison-table td { text-align: center; padding: 7px 4px; }
 .match-dashboard .nba-main-column { gap: 12px; }
 .match-scoreboard {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center;
@@ -95,6 +114,7 @@ button.box-player-identity:hover { color: var(--orange); }
 .play-meta strong { color: #a7d0ff; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 530px) {
+  .pregame-comparison { grid-template-columns: minmax(0, 1fr); }
   .match-back { min-height: 44px; }
   .match-scoreboard { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr); padding: 12px 6px; gap: 5px; }
   .match-side .nba-team-mark { width: 42px; height: 42px; }

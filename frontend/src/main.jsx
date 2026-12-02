@@ -5,6 +5,8 @@ import App from "./App.jsx";
 import "./assets/style.css";
 import "./assets/nba-dashboard.css";
 import "./assets/game-details.css";
+import "./assets/team-profile.css";
+import "./assets/player-rankings.css";
 
 const root = createRoot(document.getElementById("root"));
 

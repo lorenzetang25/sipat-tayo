@@ -22,7 +22,7 @@ function periodEnd(play) {
   return ordinal ? "End of " + ordinal + " Quarter" : "End of " + periodName(play.period);
 }
 
-export default function GamePlayFeed({ plays, game, away, home, box, loading, error }) {
+export default function GamePlayFeed({ plays, game, away, home, box, loading, error, compactFilters = false }) {
   const [filter, setFilter] = useState("All Plays");
   const [limit, setLimit] = useState(pageSize);
   const matching = plays.filter((play) => matchFilter(play, filter));
@@ -32,8 +32,10 @@ export default function GamePlayFeed({ plays, game, away, home, box, loading, er
     <section className="nba-panel game-detail-panel game-play-feed">
       <div className="panel-heading"><h3>Play-by-Play</h3><small className="muted">Newest first</small></div>
       <div className="nba-segments" aria-label="Play filters">
-        {filters.map((name) => <button key={name} type="button" aria-pressed={filter === name}
-          onClick={() => { setFilter(name); setLimit(pageSize); }}>{name}</button>)}
+        {filters.filter((name) => !compactFilters || !["Rebounds", "Assists"].includes(name)).map((name) => (
+          <button key={name} type="button" aria-pressed={filter === name}
+            onClick={() => { setFilter(name); setLimit(pageSize); }}>{compactFilters && name === "Defensive Plays" ? "Defense" : name}</button>
+        ))}
       </div>
       {error && <p role="status" className="muted">{error}{plays.length ? " Showing the last available plays." : ""}</p>}
       {loading && <p role="status" className="muted">Loading play-by-play…</p>}

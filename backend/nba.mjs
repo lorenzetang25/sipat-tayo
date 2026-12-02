@@ -1,3 +1,5 @@
+import { injuryReport, normalizeRoster, normalizeSummary } from "./nba-matchup.mjs";
+
 const scheduleDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
 });
@@ -25,6 +27,10 @@ function gameCard(game) {
     home: game.home?.name,
     awayAlias: game.away?.alias,
     homeAlias: game.home?.alias,
+    awayTeamId: Number(game.away?.reference) || null,
+    homeTeamId: Number(game.home?.reference) || null,
+    awayProviderId: game.away?.id,
+    homeProviderId: game.home?.id,
     awayScore: game.away?.points ?? game.away_points ?? null,
     homeScore: game.home?.points ?? game.home_points ?? null
   };
@@ -121,12 +127,40 @@ export function createNbaFeed({ apiKey, accessLevel = "trial", fetchData = fetch
   async function details(id) {
     const game = (await schedule()).find((entry) => entry.id === id);
     if (!game) throw Object.assign(new Error("Game not found on the current schedule."), { status: 404 });
-    return cached("game:" + id, (data) => data.status === "final" ? 60000 : 15000, async () => {
-      if (game.status === "upcoming" && Date.parse(game.scheduled) > now()) {
-        return { ...game, plays: [] };
+    return cached("game:" + id, (data) => data.status === "final" ? 600000 : data.status === "upcoming" ? 60000 : 15000, async () => {
+      const beforeTipoff = game.status === "upcoming" && Date.parse(game.scheduled) > now();
+      const day = Number.isFinite(Date.parse(game.scheduled)) ? datePaths(new Date(game.scheduled))[0] : null;
+      const result = (data) => data.game ? { ...data, ...data.game } : data;
+      const roster = (teamId) => game.status !== "final" && /^[a-f0-9-]{36}$/i.test(teamId ?? "") ?
+        cached("team:" + teamId, () => 14400000, async () => normalizeRoster(await provider(`teams/${teamId}/profile`))) : null;
+      const [summary, playByPlay, injuries, awayRoster, homeRoster] = await Promise.allSettled([
+        provider(`games/${id}/summary`).then(result),
+        beforeTipoff ? null : provider(`games/${id}/pbp`).then(result),
+        game.status === "final" || !day ? null : cached("injuries:" + day, () => 300000, async () => ({
+          players: injuryReport(await provider(`league/${day}/daily_injuries`)),
+          updatedAt: new Date(now()).toISOString()
+        })),
+        roster(game.awayProviderId), roster(game.homeProviderId)
+      ]);
+      const summaryData = summary.value;
+      const playData = playByPlay.value;
+      if (!beforeTipoff && !summaryData && !playData) throw new Error("Game updates are temporarily unavailable.");
+      const current = playData ? normalizePlayByPlay(playData, game) :
+        summaryData ? normalizePlayByPlay(summaryData, game) : { ...game, plays: [] };
+      const box = summaryData ? normalizeSummary(summaryData) : null;
+      if (summaryData && ["complete", "closed"].includes(summaryData.status)) {
+        current.status = "final";
+        current.homeScore = box.home?.score ?? current.homeScore;
+        current.awayScore = box.away?.score ?? current.awayScore;
       }
-      const data = await provider(`games/${id}/pbp`);
-      return normalizePlayByPlay(data.game ? { ...data, ...data.game } : data, game);
+      const teamIds = [box?.home?.id ?? game.homeTeamId, box?.away?.id ?? game.awayTeamId].filter(Boolean);
+      return {
+        ...current, box, awayRoster: awayRoster.value, homeRoster: homeRoster.value,
+        injuries: injuries.value?.players.filter((player) => teamIds.includes(player.teamId)) ?? [],
+        injuriesUpdatedAt: injuries.value?.updatedAt ?? null,
+        updatedAt: summaryData || playData || injuries.value ? new Date(now()).toISOString() : null,
+        partial: [summary, injuries, playByPlay, awayRoster, homeRoster].some((feed) => feed.status === "rejected")
+      };
     });
   }
 

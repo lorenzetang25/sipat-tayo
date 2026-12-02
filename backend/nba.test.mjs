@@ -37,6 +37,7 @@ test("shared feed loads the Eastern schedule and follows a game from Live to Fin
       if (url.includes("/schedule")) {
         return Response.json({ games: url.includes("/2026/12/01/") ? [game] : [] });
       }
+      if (url.includes("/daily_injuries")) return Response.json({ teams: [] });
       return Response.json({ ...game, status: finished ? "complete" : "inprogress", quarter: 4,
         periods: [{ sequence: 4, events: [
           { id: "shot", sequence: 1, description: "Made three-pointer", home_points: 101, away_points: 98 },
@@ -46,7 +47,7 @@ test("shared feed loads the Eastern schedule and follows a game from Live to Fin
   });
 
   const [first, second] = await Promise.all([feed.details(id), feed.details(id)]);
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 5);
   assert.ok(requests.some((url) => url.includes("/2026/11/30/schedule")));
   assert.deepEqual(first, second);
   assert.equal(first.status, "live");
@@ -55,12 +56,41 @@ test("shared feed loads the Eastern schedule and follows a game from Live to Fin
   assert.equal(first.awayScore, 98);
   assert.deepEqual(first.plays.map((play) => play.id), ["timeout", "shot"]);
   await feed.details(id);
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 5);
   now += 15001;
   finished = true;
   assert.equal((await feed.details(id)).status, "final");
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 7);
   await assert.rejects(feed.details("unknown"), { status: 404 });
+});
+
+test("upcoming matchup returns current rosters and verified injury statuses without requesting play-by-play", async () => {
+  const now = Date.parse("2026-12-03T00:00:00Z");
+  const homeId = "583ecdf1-fb46-11e1-82cb-f4ce4684ea4c";
+  const game = { id, scheduled: "2026-12-03T01:00:00Z", status: "scheduled",
+    home: { id: homeId, reference: "1610612755" }, away: { reference: "1610612743" } };
+  const seen = [];
+  const starter = { reference: "1630178", full_name: "Tyrese Maxey", active: true, starter: true, primary_position: "PG" };
+  const feed = createNbaFeed({ apiKey: "fixture", now: () => now, fetchData: async (url) => {
+    seen.push(url);
+    if (url.endsWith("/schedule.json")) return Response.json({ games: url.includes("/2026/12/02/") ? [game] : [] });
+    if (url.endsWith("/summary.json")) return Response.json({ ...game, home: { ...game.home, players: [starter] } });
+    if (url.endsWith("/profile.json")) return Response.json({ players: [starter, { ...starter, reference: "42", status: "FA" }] });
+    if (url.endsWith("/daily_injuries.json")) return Response.json({ teams: [{ reference: "1610612743", players: [{
+      reference: "1629611", full_name: "Bol Bol", injuries: [{ status: "Day To Day",
+        comment: "The team has listed him as QUESTIONABLE for the game.", desc: "Ankle", update_date: "2026-12-02" }]
+    }] }] });
+    throw Error("Unexpected request");
+  } });
+  const result = await feed.details(id);
+  assert.equal(result.status, "upcoming");
+  assert.equal(result.box.home.players[0].starter, true);
+  assert.equal(result.homeRoster.length, 1);
+  assert.equal(result.injuries[0].status, "Questionable");
+  assert.equal(result.injuriesUpdatedAt, new Date(now).toISOString());
+  assert.equal(seen.some((url) => url.includes("/pbp")), false);
+  await feed.details(id);
+  assert.equal(seen.filter((url) => url.endsWith("/profile.json")).length, 1);
 });
 
 test("HTTP API reports missing configuration without exposing secrets", async () => {

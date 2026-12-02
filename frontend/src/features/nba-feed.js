@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 export function useFeed(url, active, interval, stopAtFinal = false) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!active) return;
@@ -10,6 +12,7 @@ export function useFeed(url, active, interval, stopAtFinal = false) {
     let timer;
 
     async function refresh() {
+      setLoading(true);
       let complete = false;
       let delay = interval;
       try {
@@ -26,6 +29,8 @@ export function useFeed(url, active, interval, stopAtFinal = false) {
         setError(failure instanceof SyntaxError || failure instanceof TypeError ?
           "Could not reach the NBA data server." : failure.message);
         delay = Math.max(interval, 30000);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
       if (!complete && !controller.signal.aborted) timer = setTimeout(refresh, delay);
     }
@@ -35,7 +40,7 @@ export function useFeed(url, active, interval, stopAtFinal = false) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [url, active, interval, stopAtFinal]);
+  }, [url, active, interval, stopAtFinal, attempt]);
 
-  return { data, error };
+  return { data, error, loading: active && loading, refresh: () => setAttempt((previous) => previous + 1) };
 }

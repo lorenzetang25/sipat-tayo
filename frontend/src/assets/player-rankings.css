@@ -1,0 +1,49 @@
+.home-rankings { container-type: inline-size; min-width: 0; }
+.ranking-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ranking-panel { padding: 10px; }
+.ranking-panel .panel-heading { gap: 4px; }
+.ranking-panel .panel-heading h2 { font-size: .96rem; }
+.ranking-panel .panel-heading button { padding-inline: 0; }
+.ranking-source, .ranking-date { color: var(--muted); font-size: .69rem; margin: 0 0 5px; }
+.ranking-date { margin: 6px 0 0; }
+.ranking-source a { color: #a7cfff; }
+.ranking-empty { margin: 7px 0 0; }
+.ranking-rows { list-style: none; padding: 0; margin: 0; }
+.ranking-rows li { border-top: 1px solid var(--border); }
+.ranking-player {
+  display: grid; grid-template-columns: 17px 33px minmax(0, 1fr) auto; align-items: center;
+  gap: 6px; width: 100%; min-height: 52px; padding: 5px 0; border: 0; text-align: left;
+  background: transparent; color: var(--text); font: inherit; cursor: pointer;
+}
+.ranking-player:hover { background: #17243a; }
+.ranking-player:focus-visible { outline-offset: -2px; }
+.ranking-player .activity-avatar, .ranking-player .nba-player-photo { width: 29px; height: 29px; }
+.ranking-player .activity-avatar .nba-team-mark { right: -4px; bottom: -3px; width: 15px; height: 15px; }
+.ranking-place { color: #8fbeff; font-weight: 800; font-size: .78rem; text-align: center; }
+.ranking-identity, .ranking-stat { display: grid; gap: 2px; min-width: 0; }
+.ranking-identity strong {
+  font-size: .76rem; line-height: 1.2; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ranking-identity small, .ranking-stat small { color: var(--muted); font-size: .63rem; }
+.ranking-stat { text-align: right; font-variant-numeric: tabular-nums; }
+.ranking-stat strong { font-size: .86rem; }
+.ranking-dialog {
+  width: min(465px, calc(100% - 24px)); max-height: min(740px, calc(100% - 24px));
+  color: var(--text); overflow-y: auto; padding: 14px;
+}
+.ranking-dialog::backdrop { background: #050912bc; }
+.ranking-dialog .panel-heading { margin-bottom: 5px; }
+
+@container (min-width: 420px) {
+  .ranking-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  @container (min-width: 630px) {
+    .ranking-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+}
+@media (max-width: 530px) {
+  .ranking-grid { grid-template-columns: minmax(0, 1fr); }
+  .ranking-identity strong { font-size: .84rem; }
+}

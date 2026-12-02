@@ -1,0 +1,82 @@
+.team-dashboard .nba-main-column, .team-profile-content { display: grid; gap: 12px; min-width: 0; }
+.team-profile-heading, .team-profile-actions, .team-profile-hero { display: flex; align-items: center; gap: 12px; }
+.team-profile-heading { justify-content: space-between; flex-wrap: wrap; margin: 0 0 14px; }
+.team-profile-heading h2 { margin: 0; font-size: 1.8rem; letter-spacing: -.035em; }
+.team-profile-heading p { margin: 2px 0 0; }
+.team-profile-actions { align-items: end; }
+.team-profile-control { width: min(100%, 225px); }
+.team-profile-control label { color: var(--muted); font-size: .72rem; margin-bottom: 2px; }
+.team-profile-control select { padding: 5px 8px; min-height: 36px; }
+.team-profile-actions button { min-height: 36px; white-space: nowrap; }
+.team-profile-actions button[aria-pressed="true"] { color: #a7d0ff; border-color: var(--orange); }
+.team-profile-hero > .nba-team-mark { width: 58px; height: 58px; font-size: .9rem; }
+.team-profile-hero > div { min-width: 0; flex: 1; }
+.team-profile-hero h3 { font-size: clamp(1.05rem, 3vw, 1.45rem); margin: 0; }
+.team-profile-hero p { color: var(--muted); font-size: .8rem; margin: 3px 0 0; }
+.team-bio { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--border); }
+.team-rank-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border-top: 1px solid var(--border); }
+.team-rank-strip > span { display: grid; justify-items: center; padding: 7px 4px 0; }
+.team-rank-strip strong { font-size: 1.05rem; }
+.team-rank-strip small, .team-stat .team-stat-rank { color: #a7d0ff; }
+.team-profile-panel h3 { margin: 0; font-size: 1rem; }
+.team-profile-panel .team-profile-hero h3 { font-size: clamp(1.05rem, 3vw, 1.45rem); }
+.team-profile-note { margin: 5px 0 9px; font-size: .75rem; }
+.team-stat-group h4 { margin: 10px 0 5px; font-size: .88rem; }
+.team-stat-scroll, .team-chart-scroll { overflow-x: auto; scrollbar-width: thin; }
+.team-stat-grid { display: grid; grid-template-columns: repeat(6, minmax(55px, 1fr)); min-width: 350px; }
+.team-stat, .team-stat-opponent { display: grid; text-align: center; gap: 2px; }
+.team-stat { padding: 5px 3px; border-top: 1px solid var(--border); }
+.team-stat strong { font-variant-numeric: tabular-nums; font-size: 1rem; }
+.team-stat small { color: var(--muted); font-size: .67rem; }
+.team-stat-opponent { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
+.team-splits-button { width: 100%; margin-top: 11px; }
+.team-chart { display: grid; grid-template-columns: repeat(var(--game-count), minmax(44px, 1fr)); }
+.team-chart-game { display: grid; min-width: 0; background: transparent; border: 0; padding: 0 2px 4px; cursor: pointer; color: inherit; }
+.team-chart-game:focus-visible { outline-offset: -2px; }
+.team-chart-game:hover { background: var(--orange-soft); }
+.team-chart-plot { display: block; position: relative; height: 144px; }
+.team-chart-plot::before { content: ""; position: absolute; inset: 50% -2px auto; border-top: 1px solid var(--border); }
+.team-chart-bar { position: absolute; left: 25%; width: 50%; height: var(--bar-size); border-radius: 3px; }
+.team-chart-game.win .team-chart-bar { bottom: 50%; background: var(--orange); }
+.team-chart-game.loss .team-chart-bar { top: 50%; background: #254d7d; }
+.team-chart-bar strong { position: absolute; left: 50%; transform: translateX(-50%); font-size: .72rem; white-space: nowrap; }
+.team-chart-game.win strong { bottom: calc(100% + 2px); }
+.team-chart-game.loss strong { top: calc(100% + 2px); }
+.team-chart-game > small { color: var(--muted); white-space: nowrap; font-size: .66rem; }
+.team-results { margin-top: 5px; }
+.team-result-row, .team-schedule-row {
+  display: grid; align-items: center; gap: 9px; width: 100%; text-align: left; font: inherit;
+  color: inherit; background: transparent; border: 0; border-top: 1px solid var(--border); padding: 8px 2px; cursor: pointer;
+}
+.team-result-row { grid-template-columns: minmax(90px, .7fr) repeat(2, minmax(0, 1fr)); }
+.team-result-row:hover, .team-schedule-row:hover { background: var(--orange-soft); }
+.team-result-date, .team-result-side small, .team-schedule-row small { display: block; color: var(--muted); font-size: .72rem; }
+.team-result-date strong { color: var(--text); display: block; }
+.team-result-side { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 5px; font-size: .77rem; }
+.team-result-side > strong { color: var(--muted); font-size: .86rem; }
+.team-result-side.won > strong { color: #a7d0ff; }
+.team-schedule-row { grid-template-columns: 24px minmax(0, 1fr) minmax(58px, auto); font-size: .83rem; }
+.team-schedule-row > span:last-child { text-align: right; }
+.team-roster-table th:first-child { min-width: 156px; }
+.nba-score-card { position: relative; }
+.score-card-open {
+  position: absolute; inset: 0; width: 100%; border-radius: inherit; border: 0; background: transparent; cursor: pointer;
+}
+.team-card-link, .match-team-link { background: none; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.score-card-team .team-card-link { position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; grid-column: span 2; font-size: .78rem; min-width: 0; }
+.team-card-link:hover, .match-team-link:hover { color: var(--orange); text-decoration: underline; }
+.match-team-link { font-size: .9rem; line-height: 1.25; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.schedule-team-link { position: relative; z-index: 1; }
+
+@media (max-width: 530px) {
+  .team-profile-heading h2 { font-size: 1.4rem; }
+  .team-profile-actions button, .team-profile-control select { min-height: 44px; }
+  .team-profile-hero { gap: 8px; flex-wrap: wrap; }
+  .team-profile-hero > .nba-team-mark { width: 42px; height: 42px; }
+  .team-profile-hero > div { flex-basis: 140px; }
+  .team-profile-hero .nba-text-button { min-height: 36px; }
+  .team-result-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .team-result-date { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .team-roster-table th:first-child { min-width: 112px; max-width: 130px; }
+  .match-team-link { font-size: .76rem; }
+}

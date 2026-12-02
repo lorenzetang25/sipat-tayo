@@ -1,6 +1,5 @@
 import React from "react";
 import SiteHeader from "./components/SiteHeader.jsx";
-import SiteFooter from "./components/SiteFooter.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import PlayersPage from "./pages/PlayersPage.jsx";
 import StandingsPage from "./pages/StandingsPage.jsx";
@@ -28,7 +27,6 @@ export default function App() {
         <TeamsPage />
         <PredictionsPage />
       </main>
-      <SiteFooter />
     </>
   );
 }

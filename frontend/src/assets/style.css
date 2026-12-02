@@ -607,24 +607,6 @@ tr.leader td:first-child {
   padding: 2px 8px;
 }
 
-/* ---------- Footer ---------- */
-.site-footer {
-  background: var(--navy);
-  color: var(--white);
-  text-align: center;
-  padding: 16px;
-  font-size: 0.9rem;
-  border-top: 4px solid var(--orange);
-}
-
-.site-footer p {
-  margin: 0;
-}
-
-.site-footer a {
-  color: inherit;
-}
-
 /* ---------- Tablet and below (800px) ---------- */
 @media (max-width: 800px) {
   #home.active {
