@@ -51,7 +51,13 @@ export default {
       const handle = usesDatabase ? await getAdmin() : nba;
       await handle(request, response, path);
     } catch (error) {
-      console.error("Vercel API request failed", error.code ?? error.name);
+      const message = String(error.message ?? "");
+      const category = /(?:ip address|ip access list|allowlist|whitelist|firewall).*(?:not allowed|denied|blocked|not in)|(?:not allowed|denied|blocked).*(?:ip address|allowlist|whitelist|firewall)/i.test(message)
+        ? "TIDB_IP_BLOCKED"
+        : /access denied|authentication failed/i.test(message) ? "TIDB_AUTH_REJECTED"
+          : /unknown database/i.test(message) ? "TIDB_DATABASE_NOT_FOUND"
+            : error.code ?? error.name;
+      console.error("Vercel API request failed", category, Number.isInteger(error.errno) ? error.errno : "");
       sendJson(response, 503, { error: "The backend is temporarily unavailable." });
     }
     return result;
