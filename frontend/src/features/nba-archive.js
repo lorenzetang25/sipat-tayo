@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 export function useArchivedBox(game) {
   const [box, setBox] = useState(null);
-  const [loading, setLoading] = useState(game?.status === "final");
+  const [loading, setLoading] = useState(game?.status === "final" && !game.archiveMismatch);
   useEffect(() => {
-    if (game?.status !== "final") return;
+    if (game?.status !== "final" || game.archiveMismatch) return;
     const controller = new AbortController();
     fetch(import.meta.env.BASE_URL + "game-data/" + game.id + ".json", { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)

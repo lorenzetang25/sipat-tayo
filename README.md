@@ -51,3 +51,29 @@ Game Details uses the [official NBA box scores and play-by-play](https://www.nba
 Each archived play is stored in a compact row ordered as ID, period, clock, team ID, player ID, type, subtype, description, away score, and home score. The file is chronological, and the UI reverses it for the newest-first feed.
 
 The Team Profile data stores game lines in away/home order. Each line contains field goals, three-pointers, and free throws (made then attempted), followed by assists, turnovers, blocks, steals, and rebounds. Player totals store games, seconds, points, rebounds, assists, steals, blocks, and the three shooting pairs. Profile split percentages use total makes divided by total attempts.
+
+## Admin management
+
+The **Admin Login** link opens `/admin`. It requires the Node backend. SQLite initializes from the NBA snapshots on the first run and stores changes in `backend/admin.sqlite` by default. Keep that file on persistent storage and include it in backups.
+
+If your local database already has a temporary administrator, start the server and sign in from localhost. **Account Settings** requires a new password before opening the dashboard. Saving signs you out so you can sign in with the new credentials.
+
+To create an administrator in a fresh database from PowerShell:
+
+```powershell
+$env:ADMIN_USERNAME = Read-Host "Admin username"
+$adminSecret = Read-Host "Admin password (at least 12 characters)" -AsSecureString
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $adminSecret).Password
+try { node --env-file-if-exists=backend/.env backend/admin/setup.mjs --initial }
+finally { Remove-Item Env:ADMIN_PASSWORD, Env:ADMIN_USERNAME; Remove-Variable adminSecret }
+npm run start
+```
+
+`--initial` leaves an existing account intact and marks new credentials as temporary. Use **Account Settings** to change the username or password. For recovery, run the setup script without `--initial` and provide a new password of at least 12 characters. This revokes all existing sessions. For a public deployment, set `ADMIN_ORIGIN` to the exact HTTPS site origin so admin cookies are marked Secure. Use the same `ADMIN_DB_PATH` in the setup script and server when you set a custom path.
+
+- Use **Manage Teams**, **Manage Players**, and **Manage Games** to create or change records. Reassign dependent players or remove dependent games before deleting a team.
+- **Manage Standings** derives percentages from records. When the completed games do not reproduce the verified NBA baseline, official teams retain their snapshot records. Local teams use their recorded results. The page labels derived standings and does not present unresolved tiebreakers as official.
+- **View Website** reloads the public pages with locally managed changes. Sportradar's Live NBA feed and archived source files are kept separately. Browser-only players saved before this feature still appear in that browser's public player list.
+- Database imports run once. Rebuilding the frontend or refreshing Sportradar data cannot overwrite administrator edits.
+
+Run the backend checks with `node --test backend/admin/*.test.mjs backend/*.test.mjs` and the frontend build check with `npm --prefix frontend run build`.

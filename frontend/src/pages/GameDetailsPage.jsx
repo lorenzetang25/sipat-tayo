@@ -54,11 +54,11 @@ function MatchScoreboard({ game, away, home, box, gameDate }) {
 
 function GameView({ snapshot, liveGame, visible }) {
   const heading = useRef(null);
-  const [tab, setTab] = useState(snapshot?.status === "upcoming" && !liveGame ? "game" : "feed");
+  const [tab, setTab] = useState(snapshot?.locallyManaged || (snapshot?.status === "upcoming" && !liveGame) ? "game" : "feed");
   const [feedFinished, setFeedFinished] = useState(false);
   const { box: archivedBox, loading } = useArchivedBox(snapshot);
   const today = dateKey();
-  const lookupLive = visible && !feedFinished && !liveGame && snapshot?.status !== "final" && !!snapshot?.tipoff &&
+  const lookupLive = visible && !feedFinished && !liveGame && !snapshot?.locallyManaged && snapshot?.status !== "final" && !!snapshot?.tipoff &&
     [today, shiftDay(today, -1), shiftDay(today, 1)].includes(dateKey(snapshot.tipoff));
   const scheduleFeed = useFeed("/api/nba/games", lookupLive, 60000);
   const liveSchedule = scheduleFeed.data;
@@ -117,7 +117,7 @@ function GameView({ snapshot, liveGame, visible }) {
       <div className="nba-dashboard match-dashboard">
         <div className="nba-main-column">
           <MatchScoreboard game={game} away={away} home={home} box={box} gameDate={gameDate} />
-          {status !== "final" && <p className="muted matchup-update">
+          {snapshot?.locallyManaged ? <p className="muted matchup-update">Locally managed game record.</p> : status !== "final" && <p className="muted matchup-update">
             {data?.updatedAt ? "Last successful feed update " + dateFormat.format(new Date(data.updatedAt)) + " PHT." :
               "Showing saved season data. No verified feed update yet."}
             {(error || scheduleFeed.error || data?.partial) && " Some feed information is unavailable."}
@@ -132,7 +132,7 @@ function GameView({ snapshot, liveGame, visible }) {
           <div role="tabpanel" id="match-tab-panel" aria-labelledby={"match-tab-" + tab} tabIndex={0}>
             {tab === "feed" && <GamePlayFeed plays={plays} game={game} away={away} home={home} box={box}
               loading={loading || (!!providerGame && !data && !error)} error={error} />}
-            {tab === "game" && (useSeasonStats ?
+            {tab === "game" && (useSeasonStats && !(snapshot?.locallyManaged && status === "live") ?
               <div className="game-summary-stack"><PregameComparison away={awayPregame} home={homePregame} injuriesUpdatedAt={live?.injuriesUpdatedAt} /></div> :
               <GameSummary game={game} away={away} home={home} box={box} gameDate={gameDate} />)}
             {tab === "away" && (useSeasonStats ?

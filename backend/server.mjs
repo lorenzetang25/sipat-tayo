@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createNbaFeed } from "./nba.mjs";
+import { openAdminDatabase } from "./admin/db.mjs";
+import { adminRoutes } from "./admin/routes.mjs";
 
 const dist = new URL("../frontend/dist/", import.meta.url);
 const types = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
@@ -12,13 +14,17 @@ function sendJson(response, status, data) {
   response.end(JSON.stringify(data));
 }
 
-export function makeServer(feed) {
+export function makeServer(feed, store, adminOptions) {
+  const admin = store && adminRoutes(store, adminOptions);
   return createServer(async (request, response) => {
+    const path = request.url.split("?")[0];
+    if (admin && (path.startsWith("/api/admin/") || path === "/api/site-data")) {
+      return admin(request, response, path, sendJson);
+    }
     if (request.method !== "GET") {
       return sendJson(response, 405, { error: "Method not allowed." });
     }
 
-    const path = request.url.split("?")[0];
     const match = gamePath.exec(path);
     if (path === "/api/nba/games" || match) {
       try {
@@ -31,7 +37,7 @@ export function makeServer(feed) {
       }
     }
 
-    const file = path === "/" || path === "/index.html" ? "index.html" : path.slice(1);
+    const file = ["/", "/index.html", "/admin"].includes(path) ? "index.html" : path.slice(1);
     if (file !== "index.html" && !/^assets\/[\w.-]+\.(css|js)$/.test(file) &&
       !/^game-data\/\d{10}\.json$/.test(file)) {
       return sendJson(response, 404, { error: "Page not found." });
@@ -51,7 +57,9 @@ if (import.meta.main) {
   if (!["trial", "production"].includes(accessLevel)) throw new Error("Invalid Sportradar access level.");
   const port = Number(process.env.PORT ?? 3001);
   const host = process.env.HOST ?? "127.0.0.1";
-  const server = makeServer(createNbaFeed({ apiKey, accessLevel }));
+  const store = openAdminDatabase(process.env.ADMIN_DB_PATH ?? new URL("./admin.sqlite", import.meta.url));
+  const origin = process.env.ADMIN_ORIGIN;
+  const server = makeServer(createNbaFeed({ apiKey, accessLevel }), store, { origin, secure: origin?.startsWith("https://") });
   server.listen(port, host, () => {
     const urlHost = host.includes(":") ? `[${host}]` : host;
     console.log(`Open SIPAT TAYO at http://${urlHost}:${server.address().port}`);

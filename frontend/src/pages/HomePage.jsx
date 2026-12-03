@@ -54,7 +54,7 @@ function ScoreCard({ game, liveGame }) {
   const home = teamById.get(game.homeTeamId);
   const final = game.status === "final";
   const waiting = game.status === "upcoming" && Date.parse(game.tipoff) < Date.now();
-  const status = final ? "Final" : liveGame ? "Live" : waiting ? "Awaiting result" :
+  const status = final ? "Final" : liveGame || game.status === "live" ? "Live" : waiting ? "Awaiting result" :
     game.status === "upcoming" ? "Upcoming" : "Status unavailable";
   const awayScore = liveGame?.awayScore ?? game.awayScore;
   const homeScore = liveGame?.homeScore ?? game.homeScore;
@@ -62,7 +62,7 @@ function ScoreCard({ game, liveGame }) {
     <div className="nba-score-card">
       <button className="score-card-open" type="button"
         aria-label={"Game details: " + away.name + " at " + home.name} onClick={(event) => openGame(event, game, liveGame)} />
-      <span className="score-card-top"><span className={liveGame ? "score-status is-live" : "score-status"}>{status}</span>
+      <span className="score-card-top"><span className={status === "Live" ? "score-status is-live" : "score-status"}>{status}</span>
         <time dateTime={game.tipoff}>{tipoffTime.format(new Date(game.tipoff))}</time></span>
       {[[away, awayScore, homeScore], [home, homeScore, awayScore]].map(([team, score, other]) => (
         <span className={"score-card-team" + (final && score > other ? " is-winner" : "")} key={team.id}>
@@ -117,7 +117,7 @@ export default function HomePage() {
               <button type="button" className="today-button" onClick={() => setSelected(today)}>Today</button></div>
             <DateRail selected={selected} today={today} onSelect={setSelected} />
             {selectedGames.length ? <div className="score-track" aria-label="Games for selected date">
-              {selectedGames.map((game) => <ScoreCard key={game.id} game={game} liveGame={live.find((item) =>
+              {selectedGames.map((game) => <ScoreCard key={game.id} game={game} liveGame={!game.locallyManaged && live.find((item) =>
                 dateKey(item.scheduled) === selected &&
                 item.homeAlias === teamById.get(game.homeTeamId).abbreviation &&
                 item.awayAlias === teamById.get(game.awayTeamId).abbreviation)} />)}

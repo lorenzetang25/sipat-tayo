@@ -9,7 +9,7 @@ export function matchesLiveGame(game, live) {
 }
 
 export function matchingSnapshot(live) {
-  return games.find((game) => matchesLiveGame(game, live));
+  return games.find((game) => !game.locallyManaged && matchesLiveGame(game, live));
 }
 
 export function teamFor(id, alias, name) {

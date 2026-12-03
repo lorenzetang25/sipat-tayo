@@ -4,7 +4,7 @@ import profileData from "../data/nba-team-profile-2026-27.json";
 import { teamById } from "./nba-view.js";
 
 export const teamBios = profileData.bios;
-export const archivedGameIds = new Set(games.filter((game) => game.status === "final").map((game) => game.id));
+export const archivedGameIds = new Set(games.filter((game) => game.status === "final" && !game.archiveMismatch).map((game) => game.id));
 const seasonGames = [...new Map([...games, ...recentStandingsGames.values()].map((game) => [game.id, game])).values()];
 
 export function matchupFor(game, teamId) {
@@ -50,7 +50,7 @@ const splitFilters = {
 
 function aggregate(teamId, split) {
   const completed = schedulesByTeam.get(teamId).filter((row) => row.differential !== null);
-  const list = splitFilters[split](completed).filter((row) => profileData.gameLines[row.game.id]);
+  const list = splitFilters[split](completed).filter(({ game }) => !game.archiveMismatch && profileData.gameLines[game.id]);
   if (!list.length) return { count: 0 };
   const own = Array(11).fill(0);
   const other = Array(11).fill(0);
@@ -107,7 +107,8 @@ export function seasonStatsFor(player) {
   return {
     ...player, gamesPlayed: gp, minutes: seconds / 60 / gp, points: points / gp, rebounds: rebounds / gp,
     assists: assists / gp, steals: steals / gp, blocks: blocks / gp,
-    fg: ratio(fgm, fga), three: ratio(threeM, threeA), ft: ratio(ftm, fta)
+    fg: ratio(fgm, fga), three: ratio(threeM, threeA), ft: ratio(ftm, fta),
+    ...(player.locallyManaged ? player : {})
   };
 }
 

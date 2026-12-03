@@ -1,4 +1,5 @@
 import React from "react";
+import { games } from "../data/basketball.js";
 
 export default function SchedulePage() {
   return (
@@ -10,6 +11,9 @@ export default function SchedulePage() {
           aria-controls="schedule-games" aria-selected="true" data-game-status="upcoming">Upcoming Games</button>
         <button className="league-btn" id="schedule-tab-final" type="button" role="tab"
           aria-controls="schedule-games" aria-selected="false" tabIndex="-1" data-game-status="final">Recent Results</button>
+        {games.some((game) => game.locallyManaged && game.status === "live") &&
+          <button className="league-btn" id="schedule-tab-live" type="button" role="tab"
+            aria-controls="schedule-games" aria-selected="false" tabIndex="-1" data-game-status="live">Local Live Games</button>}
       </div>
       <div className="controls schedule-filters">
         <div className="control">

@@ -12,6 +12,10 @@ export default defineConfig({
     }
   },
   server: {
-    proxy: { "/api/nba": "http://127.0.0.1:3001" }
+    proxy: {
+      "/api/nba": "http://127.0.0.1:3001",
+      "/api/admin": "http://127.0.0.1:3001",
+      "/api/site-data": "http://127.0.0.1:3001"
+    }
   }
 });

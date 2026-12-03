@@ -21,6 +21,13 @@ export default function StandingsPage() {
       </div>
       <div className="table-wrap" id="standings-table" tabIndex={0} role="region" aria-labelledby="standings-title">
         <table>
+          <colgroup>
+            <col className="standings-rank" />
+            <col />
+            <col className="standings-record" span={2} />
+            <col className="standings-percentage" />
+            <col className="standings-conference" />
+          </colgroup>
           <thead>
             <tr>
               <th className="num" scope="col">Conf. Rank</th>
@@ -40,7 +47,7 @@ export default function StandingsPage() {
                   <td>
                     <button type="button" className="team-identity team-link"
                       onClick={(event) => navigate({ teamId: team.id, trigger: event.currentTarget })}>
-                      <span className="team-mark"><TeamMark team={team} /></span>
+                      <TeamMark team={team} />
                       <span>{team.name}</span>
                     </button>
                   </td>

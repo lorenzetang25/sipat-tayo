@@ -23,9 +23,6 @@ navToggle.closest(".site-header").addEventListener("keydown", function (event) {
 });
 
 function showSection(sectionId) {
-  if (sectionId !== "players") {
-    closePlayerForm();
-  }
   document.querySelectorAll(".section").forEach(function (section) {
     section.classList.remove("active");
   });
@@ -167,21 +164,12 @@ function renderPlayersTable() {
 
   if (list.length === 0) {
     const row = document.createElement("tr");
-    row.innerHTML = '<td colspan="11">No players found.</td>';
+    row.innerHTML = '<td colspan="10">No players found.</td>';
     tbody.appendChild(row);
   } else {
     list.forEach(function (player) {
       const row = document.createElement("tr");
       appendPlayerCells(row, player, true);
-      const actions = document.createElement("td");
-      if (player.local) {
-        const buttons = document.createElement("div");
-        buttons.className = "player-actions";
-        buttons.appendChild(createPlayerAction("Edit", player, openPlayerForm));
-        buttons.appendChild(createPlayerAction("Delete", player, deletePlayer));
-        actions.appendChild(buttons);
-      }
-      row.appendChild(actions);
       tbody.appendChild(row);
     });
   }
@@ -199,122 +187,16 @@ document.getElementById("player-search").addEventListener("input", function () {
 document.getElementById("team-filter").addEventListener("change", renderPlayersTable);
 document.getElementById("sort-by").addEventListener("change", renderPlayersTable);
 
-// ---------- Add, edit, and delete players ----------
-const playerStorageKey = "sipat-tayo.local-players.v2";
-let playerRecords = loadPlayerRecords();
-let editingPlayer = null;
-const playerForm = document.getElementById("player-form");
-const playerStatus = document.getElementById("player-status");
-const playerNameInput = document.getElementById("edit-name");
-const playerTeamInput = document.getElementById("edit-team");
-const playerStatFields = ["points", "rebounds", "assists"];
-const addPlayerButton = document.getElementById("add-player");
+const playerRecords = loadPlayerRecords();
 
 function loadPlayerRecords() {
   try {
-    const saved = JSON.parse(localStorage.getItem(playerStorageKey));
-    return Array.isArray(saved) ? saved : [];
+    const saved = JSON.parse(localStorage.getItem("sipat-tayo.local-players.v2"));
+    return Array.isArray(saved) ? saved.map((player) => ({ ...player, id: "browser-" + player.id })) : [];
   } catch {
     return [];
   }
 }
-
-function savePlayerRecords(records) {
-  try {
-    localStorage.setItem(playerStorageKey, JSON.stringify(records));
-  } catch {
-    playerStatus.textContent = "Changes could not be saved. Check that browser storage is available.";
-    return false;
-  }
-  playerRecords = records;
-  renderPlayersTable();
-  return true;
-}
-
-function createPlayerAction(label, player, action) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "league-btn";
-  button.textContent = label;
-  button.setAttribute("aria-label", label + " " + player.name);
-  button.addEventListener("click", function () { action(player); });
-  return button;
-}
-
-function openPlayerForm(player) {
-  editingPlayer = player ?? null;
-  document.getElementById("player-form-title").textContent = player ? "Edit Player" : "Add Player";
-  playerStatus.textContent = "";
-  playerNameInput.value = player?.name ?? "";
-  playerTeamInput.innerHTML = "";
-  teams.forEach(function (team) {
-    const option = document.createElement("option");
-    option.value = team.id;
-    option.textContent = team.name;
-    playerTeamInput.appendChild(option);
-  });
-  if (player) {
-    playerTeamInput.value = String(player.teamId);
-  }
-  playerStatFields.forEach(function (stat) {
-    document.getElementById("edit-" + stat).value = player?.[stat] ?? "";
-  });
-  playerForm.hidden = false;
-  playerNameInput.focus();
-}
-
-function closePlayerForm() {
-  playerForm.hidden = true;
-  editingPlayer = null;
-}
-
-function deletePlayer(player) {
-  if (!window.confirm("Delete " + player.name + "?")) {
-    return;
-  }
-  const remaining = playerRecords.filter(function (record) { return record.id !== player.id; });
-  if (savePlayerRecords(remaining)) {
-    if (editingPlayer?.id === player.id) {
-      closePlayerForm();
-    }
-    playerStatus.textContent = "Player deleted.";
-    addPlayerButton.focus();
-  }
-}
-
-addPlayerButton.addEventListener("click", function () { openPlayerForm(); });
-document.getElementById("cancel-player").addEventListener("click", function () {
-  closePlayerForm();
-  addPlayerButton.focus();
-});
-
-playerForm.addEventListener("submit", function (event) {
-  event.preventDefault();
-  const name = playerNameInput.value.trim();
-  const teamId = Number(playerTeamInput.value);
-  const [points, rebounds, assists] = playerStatFields.map(function (stat) {
-    return document.getElementById("edit-" + stat).valueAsNumber;
-  });
-  if (!name || !teams.some(function (team) { return team.id === teamId; }) ||
-      ![points, rebounds, assists].every(function (value) { return Number.isFinite(value) && value >= 0; })) {
-    playerStatus.textContent = "Enter a name, choose a team, and use numbers of zero or higher for all stats.";
-    return;
-  }
-
-  const player = {
-    ...editingPlayer,
-    id: editingPlayer?.id ?? Math.min(0, ...playerRecords.map(function (record) { return record.id; })) - 1,
-    local: true, name, teamId, points, rebounds, assists
-  };
-  const updated = editingPlayer
-    ? playerRecords.map(function (record) { return record.id === player.id ? player : record; })
-    : [...playerRecords, player];
-  if (savePlayerRecords(updated)) {
-    playerStatus.textContent = editingPlayer ? "Player updated." : "Player added.";
-    closePlayerForm();
-    addPlayerButton.focus();
-  }
-});
 
 // ---------- Team standings ----------
 function appendTeamIdentity(container, team, namePrefix = "") {
@@ -385,7 +267,7 @@ function getLeagueGames(status) {
   const now = Date.now();
   return games.filter(function (game) {
     return game.leagueId === nba.id && game.status === status &&
-      (status === "upcoming" ? gameDateTime(game) >= now : gameDateTime(game) <= now);
+      (status === "live" ? game.locallyManaged : status === "upcoming" ? gameDateTime(game) >= now : gameDateTime(game) <= now);
   }).sort(function (a, b) {
     return status === "upcoming" ? gameDateTime(a) - gameDateTime(b) : gameDateTime(b) - gameDateTime(a);
   });
@@ -399,7 +281,7 @@ function gameMatchup(game, showLogistics = game.status !== "final", showTipoff =
   const details = document.createElement("div");
   details.className = "game-details";
   const status = document.createElement("strong");
-  status.textContent = isFinal ? "Final" : game.status === "live" ? "In progress at snapshot" :
+  status.textContent = isFinal ? "Final" : game.status === "live" ? "Live (locally managed)" :
     game.status === "upcoming" && gameDateTime(game) >= Date.now() ? "Upcoming" : "Result unavailable";
   const date = document.createElement("time");
   const tipoff = gameDateTime(game);
@@ -443,7 +325,7 @@ function gameMatchup(game, showLogistics = game.status !== "final", showTipoff =
       showTeamProfile(team, source, identity);
     });
     row.appendChild(identity);
-    if (isFinal) {
+    if ((isFinal || game.status === "live") && score != null) {
       const result = document.createElement("strong");
       result.className = "game-score";
       result.textContent = winner ? score + " · Winner" : score;
@@ -467,7 +349,7 @@ function renderGameCards(container, list, emptyMessage, source) {
   }
   list.forEach(function (game) {
     const card = gameMatchup(game);
-    if (game.status === "final" || game.status === "upcoming") {
+    if (game.status === "final" || game.status === "upcoming" || game.status === "live") {
       const button = document.createElement("button");
       button.className = "league-btn game-link game-details-link";
       button.type = "button";
@@ -500,7 +382,7 @@ function renderSchedule() {
   const list = getLeagueGames(activeGameStatus).filter(function (game) {
     return !date || manilaDate(game) === date;
   });
-  const description = activeGameStatus === "upcoming" ? "upcoming games" : "recent results";
+  const description = activeGameStatus === "upcoming" ? "upcoming games" : activeGameStatus === "live" ? "local live games" : "recent results";
   renderGameCards(scheduleGames, list.slice(0, scheduleLimit), "No verified " + description +
     (date ? " on this date." : "."), "schedule");
   scheduleMore.hidden = list.length <= scheduleLimit;
@@ -518,10 +400,10 @@ scheduleTabs.forEach(function (tab, index) {
   });
   tab.addEventListener("keydown", function (event) {
     const nextTabs = {
-      ArrowLeft: scheduleTabs[1 - index],
-      ArrowRight: scheduleTabs[1 - index],
+      ArrowLeft: scheduleTabs[(index + scheduleTabs.length - 1) % scheduleTabs.length],
+      ArrowRight: scheduleTabs[(index + 1) % scheduleTabs.length],
       Home: scheduleTabs[0],
-      End: scheduleTabs[1]
+      End: scheduleTabs.at(-1)
     };
     const nextTab = nextTabs[event.key];
     if (nextTab instanceof HTMLElement) {

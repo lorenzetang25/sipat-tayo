@@ -397,7 +397,44 @@ th.num {
   text-align: center;
 }
 
-/* ---------- Standings: highlight the leader ---------- */
+/* ---------- Standings ---------- */
+#standings .schedule-tabs .league-btn {
+  width: 116px;
+  height: 44px;
+  padding: 0 10px;
+}
+
+#standings .schedule-tabs .league-btn:not(.active) {
+  background: #1b2432;
+  color: var(--text);
+}
+
+#standings table {
+  table-layout: fixed;
+  min-width: 38rem;
+}
+
+#standings .standings-rank { width: 6.5rem; }
+#standings .standings-record { width: 3rem; }
+#standings .standings-percentage { width: 5rem; }
+#standings .standings-conference { width: 7rem; }
+
+#standings .team-link {
+  min-height: 44px;
+  gap: 10px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+#standings .team-link:hover {
+  color: var(--orange);
+}
+
+#standings .nba-team-mark {
+  width: 44px;
+  height: 44px;
+}
+
 tr.leader td,
 tr.leader:hover td {
   font-weight: bold;
@@ -405,7 +442,7 @@ tr.leader:hover td {
 }
 
 tr.leader td:first-child {
-  border-left: 4px solid var(--orange);
+  box-shadow: inset 4px 0 var(--orange);
 }
 
 /* ---------- Playoff bracket ---------- */
@@ -665,11 +702,6 @@ tr.leader td:first-child {
 }
 
 @media (max-width: 600px) {
-  #standings .team-link {
-    min-height: 44px;
-  }
-
-  #standings .team-mark,
   .game-team .team-mark,
   .match .team-mark {
     width: 2rem;
