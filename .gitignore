@@ -2,3 +2,4 @@ node_modules/
 dist/
 .env
 backend/admin.sqlite*
+backend/admin-backup-*.sqlite*

@@ -28,7 +28,7 @@ export function adminRoutes(store, { secure = false, origin } = {}) {
   return async function route(request, response, path, sendJson) {
     try {
       const method = request.method;
-      if (path === "/api/site-data" && method === "GET") return sendJson(response, 200, store.publicChanges());
+      if (path === "/api/site-data" && method === "GET") return sendJson(response, 200, await store.publicChanges());
 
       if (method !== "GET") {
         const expected = origin ?? `${secure ? "https" : "http"}://${request.headers.host}`;
@@ -38,32 +38,34 @@ export function adminRoutes(store, { secure = false, origin } = {}) {
       }
 
       if (path === "/api/admin/login" && method === "POST") {
-        const account = auth.login(request, response, await readJson(request));
+        const account = await auth.login(request, response, await readJson(request));
         if (!account) throw bad(401, "Incorrect username or password.");
         return sendJson(response, 200, { authenticated: true, account });
       }
 
-      const account = auth.currentAccount(request);
+      const account = await auth.currentAccount(request);
       if (!account) throw bad(401, "Sign in to continue.");
       if (path === "/api/admin/session" && method === "GET") return sendJson(response, 200, { authenticated: true, account });
       if (path === "/api/admin/logout" && method === "POST") {
-        auth.logout(request, response);
+        await auth.logout(request, response);
         return sendJson(response, 200, { authenticated: false });
       }
       if (path === "/api/admin/account" && method === "PUT") {
-        auth.updateAccount(response, await readJson(request));
+        await auth.updateAccount(response, await readJson(request));
         return sendJson(response, 200, { authenticated: false });
       }
       if (account.mustChangePassword) throw bad(403, "Change the temporary password in Account Settings first.");
       if (path === "/api/admin/overview" && method === "GET") {
-        const games = store.list("games");
+        const [games, teams, players, activity] = await Promise.all([
+          store.list("games"), store.list("teams"), store.list("players"), store.activity()
+        ]);
         return sendJson(response, 200, { counts: {
-          "Total teams": store.list("teams").length, "Total players": store.list("players").length, "Total games": games.length,
+          "Total teams": teams.length, "Total players": players.length, "Total games": games.length,
           "Upcoming games": games.filter((game) => game.status === "upcoming" && Date.parse(game.tipoff) >= Date.now()).length,
           "Completed games": games.filter((game) => game.status === "final").length
-        }, activity: store.activity() });
+        }, activity });
       }
-      if (path === "/api/admin/standings" && method === "GET") return sendJson(response, 200, store.standings());
+      if (path === "/api/admin/standings" && method === "GET") return sendJson(response, 200, await store.standings());
 
       const match = resources.exec(path);
       if (!match) throw bad(404, "Admin endpoint not found.");
@@ -71,22 +73,22 @@ export function adminRoutes(store, { secure = false, origin } = {}) {
       const id = key == null || entity === "games" ? key : Number(key);
       if (id != null && entity !== "games" && !Number.isSafeInteger(id)) throw bad(400, "Invalid record ID.");
       if (method === "GET") {
-        const data = id == null ? store.list(entity) : store.get(entity, id);
+        const data = await (id == null ? store.list(entity) : store.get(entity, id));
         if (!data) throw bad(404, "Record not found.");
         return sendJson(response, 200, data);
       }
       if ((method === "POST" && id == null) || (method === "PUT" && id != null)) {
-        return sendJson(response, method === "POST" ? 201 : 200, store.save(entity, id, await readJson(request)));
+        return sendJson(response, method === "POST" ? 201 : 200, await store.save(entity, id, await readJson(request)));
       }
       if (method === "DELETE" && id != null) {
-        store.remove(entity, id);
+        await store.remove(entity, id);
         return sendJson(response, 200, { deleted: true });
       }
       throw bad(405, "Method not allowed.");
     } catch (error) {
       if (error.status) return sendJson(response, error.status, { error: error.message });
-      if (/FOREIGN KEY/.test(error.message)) return sendJson(response, 409, { error: "This team is referenced by players or games." });
-      if (/UNIQUE constraint/.test(error.message)) return sendJson(response, 409, { error: "A record with those details already exists." });
+      if (error.code === "ER_ROW_IS_REFERENCED_2" || /FOREIGN KEY/.test(error.message)) return sendJson(response, 409, { error: "This team is referenced by players or games." });
+      if (error.code === "ER_DUP_ENTRY" || /UNIQUE constraint/.test(error.message)) return sendJson(response, 409, { error: "A record with those details already exists." });
       console.error("Admin request failed", error.code ?? error.name);
       return sendJson(response, 500, { error: "The request could not be completed." });
     }

@@ -28,20 +28,20 @@ export function createAuth(db, secure) {
     mustChangePassword: Boolean(admin.must_change_password) });
 
   return {
-    currentAccount(request) {
+    async currentAccount(request) {
       const value = token(request);
-      if (!value || !session.get(digest(value), Date.now())) return null;
-      const admin = account.get();
+      if (!value || !(await session.get(digest(value), Date.now()))) return null;
+      const admin = await account.get();
       if (admin?.role !== "Administrator" || (admin.must_change_password && !localRequest(request))) return null;
       return profile(admin);
     },
-    login(request, response, { username, password }) {
+    async login(request, response, { username, password }) {
       if (Date.now() >= windowEnd) {
         failures = 0;
         windowEnd = Date.now() + 60_000;
       }
       if (failures >= 8) throw Object.assign(new Error("Too many attempts. Try again in a minute."), { status: 429 });
-      const admin = account.get();
+      const admin = await account.get();
       if (!admin) throw Object.assign(new Error("The administrator account has not been configured."), { status: 503 });
       if (typeof username !== "string" || typeof password !== "string" || username.length > 80 || password.length > 256) {
         failures++;
@@ -57,39 +57,59 @@ export function createAuth(db, secure) {
       }
       failures = 0;
       const previous = token(request);
-      if (previous) revoke.run(digest(previous));
-      clearExpired.run(Date.now());
       const value = randomBytes(32).toString("hex");
-      insert.run(digest(value), Date.now() + sessionSeconds * 1000);
+      const expires = Date.now() + sessionSeconds * 1000;
+      if (db.issueSession) {
+        if (!(await db.issueSession(previous && digest(previous), digest(value), expires, admin))) return false;
+      } else {
+        if (previous) revoke.run(digest(previous));
+        clearExpired.run(Date.now());
+        insert.run(digest(value), expires);
+      }
       response.setHeader("Set-Cookie", cookie(value, sessionSeconds));
       return profile(admin);
     },
-    updateAccount(response, { username, currentPassword, newPassword }) {
-      const admin = account.get();
+    async updateAccount(response, { username, currentPassword, newPassword }) {
+      const admin = await account.get();
       if (!passwordMatches(currentPassword, admin.password_hash)) throw failure(400, "Current password is incorrect.");
       const password = newPassword === "" || newPassword == null ? undefined : newPassword;
       if (admin.must_change_password && !password) throw failure(400, "Choose a new password.");
       if (password !== undefined && passwordMatches(password, admin.password_hash)) {
         throw failure(400, "Choose a different password.");
       }
-      saveAccount(db, username, password, false);
+      if (db.updateAccount) {
+        const validated = validateAccount(username, password, false);
+        await db.updateAccount(admin, validated, password === undefined ? null : hashPassword(password));
+      } else {
+        saveAccount(db, username, password, false);
+      }
       response.setHeader("Set-Cookie", cookie("", 0));
     },
-    logout(request, response) {
+    async logout(request, response) {
       const value = token(request);
-      if (value) revoke.run(digest(value));
+      if (value) await revoke.run(digest(value));
       response.setHeader("Set-Cookie", cookie("", 0));
     }
   };
 }
 
-function saveAccount(db, username, password, temporary, initialOnly = false) {
+function validateAccount(username, password, temporary) {
   username = typeof username === "string" ? username.trim() : "";
   if (!username || username.length > 80) throw failure(400, "Enter a username of 1 to 80 characters.");
   const minimum = temporary ? 8 : 12;
   if (password !== undefined && (typeof password !== "string" || password.length < minimum || password.length > 256)) {
     throw failure(400, "Enter a password between " + minimum + " and 256 characters.");
   }
+  return username;
+}
+
+function hashPassword(password) {
+  const salt = randomBytes(16).toString("hex");
+  return salt + ":" + scryptSync(password, salt, 64).toString("hex");
+}
+
+function saveAccount(db, username, password, temporary, initialOnly = false) {
+  username = validateAccount(username, password, temporary);
   db.exec("BEGIN IMMEDIATE");
   try {
     const existing = db.prepare("SELECT password_hash FROM admin_account WHERE id = 1").get();
@@ -97,8 +117,7 @@ function saveAccount(db, username, password, temporary, initialOnly = false) {
       db.exec("COMMIT");
       return false;
     }
-    const salt = password === undefined ? null : randomBytes(16).toString("hex");
-    const hash = salt ? salt + ":" + scryptSync(password, salt, 64).toString("hex") : existing?.password_hash;
+    const hash = password === undefined ? existing?.password_hash : hashPassword(password);
     const now = new Date().toISOString();
     db.prepare(`INSERT INTO admin_account (id,username,password_hash,role,created_at,updated_at,must_change_password)
       VALUES (1,?,?,'Administrator',?,?,?) ON CONFLICT(id) DO UPDATE SET
@@ -115,4 +134,12 @@ function saveAccount(db, username, password, temporary, initialOnly = false) {
 export function setAdminAccount(db, username, password, { initial = false } = {}) {
   if (typeof password !== "string") throw failure(400, "Provide a password.");
   return saveAccount(db, username, password, initial, initial);
+}
+
+export async function resetCloudAdminAccount(db, username, password, { initial = false } = {}) {
+  const account = await db.prepare("SELECT username,password_hash FROM admin_account WHERE id = 1").get();
+  if (!account) throw new Error("Create the first administrator in SQLite before migrating.");
+  if (initial) return false;
+  if (typeof password !== "string") throw failure(400, "Provide a password.");
+  return db.updateAccount(account, validateAccount(username, password, false), hashPassword(password)).then(() => true);
 }

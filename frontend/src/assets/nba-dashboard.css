@@ -42,15 +42,11 @@ button, input, select { -webkit-tap-highlight-color: transparent; }
 .logo .brand-word { color: var(--text); }
 .brand-word b { color: var(--orange); }
 .logo .brand-mark {
-  display: inline-grid;
   flex: 0 0 36px;
+  width: 36px;
   height: 36px;
-  place-items: center;
-  border-radius: 9px;
-  border: 1px solid #3976bc;
-  background: #133054;
-  color: #b5d7ff;
-  letter-spacing: -.06em;
+  border-radius: 50%;
+  object-fit: contain;
 }
 
 .nba-topbar {

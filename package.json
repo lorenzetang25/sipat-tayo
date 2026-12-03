@@ -2,7 +2,11 @@
   "name": "sipat-tayo-workspace",
   "private": true,
   "scripts": {
+    "check:tidb": "node --env-file=backend/.env backend/check-tidb.mjs",
     "setup": "npm --prefix frontend ci",
     "start": "npm --prefix frontend run build && node --env-file-if-exists=backend/.env backend/server.mjs"
+  },
+  "dependencies": {
+    "mysql2": "^3.26.1"
   }
 }

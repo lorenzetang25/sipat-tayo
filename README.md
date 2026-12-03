@@ -77,3 +77,11 @@ npm run start
 - Database imports run once. Rebuilding the frontend or refreshing Sportradar data cannot overwrite administrator edits.
 
 Run the backend checks with `node --test backend/admin/*.test.mjs backend/*.test.mjs` and the frontend build check with `npm --prefix frontend run build`.
+
+### TiDB Cloud storage
+
+Install the root dependencies with `npm ci`, then fill in the TiDB settings in `backend/.env` and run `npm run check:tidb`. Stop any SQLite backend before importing so it cannot receive writes during the copy.
+
+Run `node --env-file=backend/.env backend/admin/migrate-tidb.mjs` once. It creates a dated local SQLite backup, imports into the dedicated `sipat_tayo` database, and verifies all copied rows. It refuses to replace an existing import. The initial migration transfers the account hash and omits open sessions.
+
+Set `TIDB_DATABASE=sipat_tayo` and `ADMIN_DB_DRIVER=tidb` in `backend/.env`, then start the server and sign in again. To start on the original local SQLite data, set `ADMIN_DB_DRIVER=sqlite`. Edits made in TiDB after migration stay in TiDB.

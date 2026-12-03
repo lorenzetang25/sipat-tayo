@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: sipat-tayo
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci && npm run setup && npm --prefix frontend run build
+    startCommand: node backend/server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: HOST
+        value: 0.0.0.0
+      - key: ADMIN_DB_DRIVER
+        value: tidb
+      - key: TIDB_DATABASE
+        value: sipat_tayo
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
