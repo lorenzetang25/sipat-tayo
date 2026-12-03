@@ -7,13 +7,14 @@ const feed = createNbaFeed({
   accessLevel: process.env.SPORTRADAR_ACCESS_LEVEL || "trial"
 });
 const nba = createApiHandler(feed);
+const productionOrigin = "https://sipat-tayo-frontend.vercel.app";
 let admin;
 
 function getAdmin() {
   admin ??= openTiDBAdminDatabase().then((store) => {
     const hostname = process.env.VERCEL_PROJECT_PRODUCTION_URL;
     const origin = process.env.ADMIN_ORIGIN || (hostname && "https://" + hostname);
-    return createApiHandler(feed, store, { origin, secure: true });
+    return createApiHandler(feed, store, { origin: origin || productionOrigin, additionalOrigins: [productionOrigin], secure: true });
   }).catch((error) => {
     admin = undefined;
     throw error;

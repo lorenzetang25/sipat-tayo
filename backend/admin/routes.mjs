@@ -22,7 +22,7 @@ async function readJson(request) {
   }
 }
 
-export function adminRoutes(store, { secure = false, origin } = {}) {
+export function adminRoutes(store, { secure = false, origin, additionalOrigins = [] } = {}) {
   const auth = createAuth(store.db, secure);
 
   return async function route(request, response, path, sendJson) {
@@ -32,7 +32,8 @@ export function adminRoutes(store, { secure = false, origin } = {}) {
 
       if (method !== "GET") {
         const expected = origin ?? `${secure ? "https" : "http"}://${request.headers.host}`;
-        if (request.headers.origin !== expected || request.headers["sec-fetch-site"] === "cross-site") {
+        const allowed = request.headers.origin === expected || additionalOrigins.includes(request.headers.origin);
+        if (!allowed || request.headers["sec-fetch-site"] === "cross-site") {
           throw bad(403, "Request origin is not allowed.");
         }
       }
