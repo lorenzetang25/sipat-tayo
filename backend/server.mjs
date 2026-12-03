@@ -2,40 +2,18 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createNbaFeed } from "./nba.mjs";
 import { openAdminDatabase } from "./admin/db.mjs";
-import { adminRoutes } from "./admin/routes.mjs";
+import { createApiHandler, sendJson } from "./api-handler.mjs";
 
 const dist = new URL("../frontend/dist/", import.meta.url);
 const types = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
   json: "application/json; charset=utf-8", png: "image/png" };
-const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
-const gamePath = new RegExp(`^/api/nba/games/(${uuid})$`, "i");
-
-function sendJson(response, status, data) {
-  response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-  response.end(JSON.stringify(data));
-}
-
 export function makeServer(feed, store, adminOptions) {
-  const admin = store && adminRoutes(store, adminOptions);
+  const api = createApiHandler(feed, store, adminOptions);
   return createServer(async (request, response) => {
     const path = request.url.split("?")[0];
-    if (admin && (path.startsWith("/api/admin/") || path === "/api/site-data")) {
-      return admin(request, response, path, sendJson);
-    }
+    if (path.startsWith("/api/")) return api(request, response, path);
     if (request.method !== "GET") {
       return sendJson(response, 405, { error: "Method not allowed." });
-    }
-
-    const match = gamePath.exec(path);
-    if (path === "/api/nba/games" || match) {
-      try {
-        const data = match ? await feed.details(match[1].toLowerCase()) : await feed.schedule();
-        return sendJson(response, 200, data);
-      } catch (error) {
-        return sendJson(response, error.status ?? 502, {
-          error: error.status ? error.message : "NBA data is temporarily unavailable."
-        });
-      }
     }
 
     const file = ["/", "/index.html", "/admin"].includes(path) ? "index.html" : path.slice(1);

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci && npm run setup",
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "regions": ["sin1"],
+  "functions": {
+    "api/dispatch.mjs": {
+      "includeFiles": "frontend/src/data/nba-*.json"
+    }
+  },
+  "rewrites": [
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/api/site-data", "destination": "/api/dispatch?endpoint=site-data" },
+    { "source": "/api/admin/:path*", "destination": "/api/dispatch?endpoint=admin/:path*" },
+    { "source": "/api/nba/:path*", "destination": "/api/dispatch?endpoint=nba/:path*" }
+  ]
+}
